@@ -5,6 +5,7 @@ import { Pressable, Text, View } from 'react-native';
 import { SyncBanner } from '@/components/sync-banner';
 import { Button, Card, Chip, Empty, Header, Pill, Row, Screen, T, WatchThumb } from '@/components/ui';
 import { diagnose } from '@/lib/diagnose';
+import { fitPrecision } from '@/lib/precision';
 import { useStore } from '@/lib/store';
 import { MOVEMENT_LABEL } from '@/lib/types';
 import { fmtRate, watchName } from '@/lib/util';
@@ -22,7 +23,11 @@ export default function CollectionScreen() {
       .sort((a, b) => Number(b.favorite) - Number(a.favorite) || a.order - b.order)
       .map(w => {
         const rs = data.readings.filter(r => r.watchId === w.id).sort((a, b) => a.at - b.at);
-        return { w, last: rs[rs.length - 1] ?? null, dg: diagnose(w, data.readings, data.cycles) };
+        // quartz: show the worn rate per month from its latest precision log instead of a timegrapher reading
+        const cyc = w.movement === 'quartz' ? data.cycles.filter(c => c.watchId === w.id).sort((a, b) => b.startedAt - a.startedAt)[0] : undefined;
+        const fit = cyc ? fitPrecision(cyc.entries) : null;
+        const monthly = fit && fit.spanDays >= 3 ? fit.rate * 30.4 : null;
+        return { w, last: rs[rs.length - 1] ?? null, monthly, dg: diagnose(w, data.readings, data.cycles) };
       });
   }, [data, showArchived]);
 
@@ -66,7 +71,7 @@ export default function CollectionScreen() {
           </Row>
           {view === 'list' ? (
             <View style={{ gap: S.sm }}>
-              {rows.map(({ w, last, dg }) => (
+              {rows.map(({ w, last, monthly, dg }) => (
                 <Card key={w.id} onPress={() => router.push(`/collection/${w.id}`)} style={{ flexDirection: 'row', alignItems: 'center', gap: S.md, padding: S.md }}>
                   <WatchThumb uri={w.photo} size={58} />
                   <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
@@ -74,7 +79,7 @@ export default function CollectionScreen() {
                     <T k="small" numberOfLines={1}>{[w.caliber, MOVEMENT_LABEL[w.movement], w.archived ? '보관됨' : ''].filter(Boolean).join(' · ') || '칼리버 미입력'}</T>
                   </View>
                   <View style={{ alignItems: 'flex-end', gap: 4 }}>
-                    <Text style={{ fontFamily: mono, fontSize: 17, color: t.ink }}>{last ? fmtRate(last.rate) : '—'}<Text style={{ fontSize: 11, color: t.muted }}> s/d</Text></Text>
+                    <Text style={{ fontFamily: mono, fontSize: 17, color: t.ink }}>{w.movement === 'quartz' ? (monthly != null ? fmtRate(monthly) : '—') : last ? fmtRate(last.rate) : '—'}<Text style={{ fontSize: 11, color: t.muted }}>{w.movement === 'quartz' ? ' 초/월' : ' s/d'}</Text></Text>
                     <Pill level={dg.level}>{dg.verdict}</Pill>
                   </View>
                 </Card>
@@ -82,7 +87,7 @@ export default function CollectionScreen() {
             </View>
           ) : (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: S.sm }}>
-              {rows.map(({ w, last, dg }) => (
+              {rows.map(({ w, last, monthly, dg }) => (
                 <Pressable key={w.id} onPress={() => router.push(`/collection/${w.id}`)} style={({ pressed }) => ({ width: '48.5%', opacity: pressed ? 0.85 : 1 })}>
                   <Card style={{ padding: S.sm, gap: S.sm }}>
                     <View style={{ aspectRatio: 1, width: '100%', borderRadius: 12, overflow: 'hidden' }}>
@@ -90,7 +95,7 @@ export default function CollectionScreen() {
                     </View>
                     <T k="h3" numberOfLines={2}>{watchName(w)}</T>
                     <Row style={{ justifyContent: 'space-between' }}>
-                      <Text style={{ fontFamily: mono, color: t.ink }}>{last ? `${fmtRate(last.rate)} s/d` : '—'}</Text>
+                      <Text style={{ fontFamily: mono, color: t.ink }}>{w.movement === 'quartz' ? (monthly != null ? `${fmtRate(monthly)} 초/월` : '—') : last ? `${fmtRate(last.rate)} s/d` : '—'}</Text>
                       <Pill level={dg.level}>{dg.verdict}</Pill>
                     </Row>
                   </Card>

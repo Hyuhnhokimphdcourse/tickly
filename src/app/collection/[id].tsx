@@ -40,7 +40,9 @@ export default function WatchDetail() {
   const open = cycles.find(c => c.endedAt == null);
   const openFit = open ? fitPrecision(open.entries) : null;
   const wornToday = (data.wear[dayKey(now)] ?? []).includes(w.id);
-  const t0 = readings.length ? readings[0].at : 0;
+  // the trend uses one reference position (dial up, or untagged readings); other positions differ by design
+  const trend = readings.filter(r => r.position == null || r.position === 'DU');
+  const t0 = trend.length ? trend[0].at : 0;
   const lc = levelColors(dg.level, t);
   const src = SRC_LABEL[w.spec.src];
   const range = w.spec.accMin != null && w.spec.accMax != null
@@ -154,12 +156,12 @@ export default function WatchDetail() {
         </View>
       </Section>
 
-      {readings.length >= 2 && readings[readings.length - 1].at - readings[0].at >= DAY_MS ? (
-        <Section title="일오차 추이 (타임그래퍼)">
+      {trend.length >= 2 && trend[trend.length - 1].at - trend[0].at >= DAY_MS ? (
+        <Section title="일오차 추이 (다이얼 위)">
           <Card>
             <LineChart
-              xs={readings.map(r => (r.at - t0) / DAY_MS)}
-              ys={readings.map(r => r.rate)}
+              xs={trend.map(r => (r.at - t0) / DAY_MS)}
+              ys={trend.map(r => r.rate)}
               line="path"
               xLabel="경과 (일)"
               yLabel="s/d"
