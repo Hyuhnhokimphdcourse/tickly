@@ -38,3 +38,12 @@ export function pickTextFile(accept: string): Promise<{ name: string; text: stri
     input.click();
   });
 }
+
+/** Share a short text (share sheet where available, otherwise the clipboard). */
+export async function shareText(text: string): Promise<'shared' | 'copied' | 'cancelled' | 'failed'> {
+  const nav = navigator as Navigator & { share?: (d: ShareData) => Promise<void> };
+  if (nav.share && /iPhone|iPad|iPod|Android/.test(navigator.userAgent)) {
+    try { await nav.share({ text }); return 'shared'; } catch (e) { if (e instanceof Error && e.name === 'AbortError') return 'cancelled'; }
+  }
+  try { await navigator.clipboard.writeText(text); return 'copied'; } catch { return 'failed'; }
+}

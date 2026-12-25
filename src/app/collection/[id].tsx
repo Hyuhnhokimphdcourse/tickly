@@ -46,7 +46,8 @@ export default function WatchDetail() {
     ? (w.movement === 'quartz' ? `±${Math.round(w.spec.accMax * 30.4)} 초/월` : `${fmtRate(w.spec.accMin, 0)}/${fmtRate(w.spec.accMax, 0)} s/d`)
     : '—';
 
-  const ledger: [string, string][] = [
+  const quartz = w.movement === 'quartz';
+  const ledgerAll: [string, string][] = [
     ['칼리버', w.caliber || '—'],
     ['구동', MOVEMENT_LABEL[w.movement]],
     ['진동수', w.bph ? `${w.bph.toLocaleString()} bph (${(w.bph / 7200).toFixed(1)} Hz)` : '자동 감지'],
@@ -57,6 +58,8 @@ export default function WatchDetail() {
     ['권장 오버홀', w.spec.serviceYears != null ? `${w.spec.serviceYears}년` : '—'],
     ['입수 / 최근 오버홀', `${w.acquired || '—'} / ${w.lastService || '—'}`],
   ];
+  // timegrapher settings mean nothing for a quartz watch
+  const ledger = quartz ? ledgerAll.filter(([k]) => k !== '진동수' && k !== '리프트각' && k !== '보석') : ledgerAll;
 
   return (
     <Screen>
@@ -85,6 +88,19 @@ export default function WatchDetail() {
         <Button title={wornToday ? '오늘 착용 ✓' : '오늘 착용'} style={{ flexGrow: 1 }} onPress={() => toggleWear(w.id)} />
       </Row>
 
+      {quartz ? (
+        <Card style={{ gap: S.sm }}>
+          <T k="label">찼을 때의 오차 (정밀 로그)</T>
+          {openFit && openFit.spanDays >= 3 ? (
+            <Row style={{ alignItems: 'baseline', gap: 6 }}>
+              <Text style={{ fontFamily: F.numSemi, fontSize: 52, lineHeight: 56, color: t.ink }}>{fmtRate(openFit.rate * 30.4)}</Text>
+              <T k="small">{`초/월 (${openFit.spanDays.toFixed(1)}일 기록)`}</T>
+            </Row>
+          ) : (
+            <T k="small">쿼츠는 소리로 재지 않고, 정밀 로그를 1주 이상 기록해 한 달 오차를 계산합니다. 시계를 맞춘 직후에 정밀 로그를 시작하세요.</T>
+          )}
+        </Card>
+      ) : (
       <Card style={{ gap: S.md }}>
         <T k="label">최근 측정</T>
         {last ? (
@@ -107,12 +123,13 @@ export default function WatchDetail() {
           <>
             <Divider />
             <Row style={{ justifyContent: 'space-between' }}>
-              <T>착용 일오차 (정밀 로그)</T>
+              <T>찼을 때의 일오차 (정밀 로그)</T>
               <T k="num">{`${fmtRate(openFit.rate)} s/d (${openFit.spanDays.toFixed(1)}일)`}</T>
             </Row>
           </>
         ) : null}
       </Card>
+      )}
 
       <Section title="상태 진단">
         <View style={{ borderRadius: R.lg, borderWidth: 1, borderColor: lc.fg, backgroundColor: t.surface, padding: S.lg, gap: S.md }}>
@@ -187,6 +204,7 @@ export default function WatchDetail() {
         {w.spec.src === 'ai' ? <T k="small">{'AI가 웹 검색으로 찾은 값입니다. 출처 링크에서 확인한 뒤 편집 화면에서 「출처를 확인했습니다」를 누르세요.'}</T> : null}
       </Section>
 
+      {quartz && !readings.length ? null : (
       <Section title={`측정 기록 (${readings.length})`}>
         {readings.length ? (
           <Card style={{ paddingVertical: S.xs }}>
@@ -206,6 +224,7 @@ export default function WatchDetail() {
           </Card>
         ) : <T k="small">측정 탭에서 이 시계를 선택해 측정하면 기록됩니다.</T>}
       </Section>
+      )}
 
       {cycles.length ? (
         <Section title="정밀 로그 사이클">

@@ -172,14 +172,16 @@ export function IconButton({ icon, label, onPress, color, active }: { icon: Icon
   );
 }
 
-export function Chip({ label, selected, onPress }: { label: string; selected?: boolean; onPress?: () => void }) {
+export function Chip({ label, selected, onPress, icon }: { label: string; selected?: boolean; onPress?: () => void; icon?: IconName }) {
   const t = useT();
   return (
     <Pressable accessibilityRole="button" onPress={onPress} accessibilityState={{ selected }} style={({ pressed }) => ({
+      flexDirection: 'row', alignItems: 'center', gap: 5,
       paddingHorizontal: 13, paddingVertical: 8, borderRadius: 999,
       backgroundColor: selected ? t.accentSoft : t.surface, borderWidth: selected ? 1 : StyleSheet.hairlineWidth, borderColor: selected ? t.accent : t.line,
       opacity: pressed ? 0.75 : 1,
     })}>
+      {icon ? <Icon name={icon} size={14} color={selected ? t.accent : t.good} strokeWidth={2.2} /> : null}
       <Text style={{ color: selected ? t.accent : t.ink, fontSize: 14, fontWeight: selected ? '700' : '500' }}>{label}</Text>
     </Pressable>
   );

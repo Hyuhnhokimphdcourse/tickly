@@ -14,7 +14,7 @@ import { filePickSupported, pickTextFile, saveTextFile } from '@/lib/files';
 import { todos, weekly, type Todo } from '@/lib/insights';
 import { getApiKey, setApiKey } from '@/lib/keychain';
 import { useNow } from '@/hooks/use-now';
-import { exportJson, importJson, patchSettings, startCycle, toggleWear, useStore } from '@/lib/store';
+import { exportJson, importJson, markBackedUp, patchSettings, startCycle, toggleWear, useStore } from '@/lib/store';
 import { dayKey, fmtRate, watchName } from '@/lib/util';
 import { code, R, S, useT } from '@/theme';
 
@@ -52,7 +52,7 @@ export default function ProfileScreen() {
   const now = useNow();
   const today = dayKey(now);
   const counts = useMemo(() => Object.fromEntries(Object.entries(data.wear).map(([k, v]) => [k, v.length])), [data.wear]);
-  const todo = useMemo(() => todos(data, now), [data, now]);
+  const todo = useMemo(() => todos(data, now, { syncOn: sync.enabled }), [data, now, sync.enabled]);
   const week = useMemo(() => weekly(data, now), [data, now]);
   const streak = useMemo(() => {
     let n = 0;
@@ -61,6 +61,7 @@ export default function ProfileScreen() {
   }, [data.wear, now]);
 
   const go = (td: Todo) => {
+    if (td.action === 'backup') { void save(`tickly-backup-${stamp()}.json`, exportJson(), 'application/json'); return; }
     if (td.action === 'measure') router.navigate({ pathname: '/', params: { watchId: td.watchId } });
     else if (td.action === 'log') {
       const open = data.cycles.find(c => c.watchId === td.watchId && c.endedAt == null) ?? startCycle(td.watchId);
@@ -70,6 +71,7 @@ export default function ProfileScreen() {
 
   const save = async (name: string, text: string, mime: string) => {
     const r = await saveTextFile(name, text, mime);
+    if (r !== 'cancelled' && name.endsWith('.json')) markBackedUp();
     setFileMsg(r === 'cancelled' ? '' : r === 'shared' ? `${name} 파일을 공유했습니다.` : `${name} 파일을 저장했습니다.`);
   };
   const restoreFile = async () => {

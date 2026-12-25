@@ -10,7 +10,7 @@ export interface Todo {
   title: string;
   detail: string;
   watchId: string;
-  action: 'measure' | 'log' | 'detail';
+  action: 'measure' | 'log' | 'detail' | 'backup';
 }
 
 const RANK: Record<Level, number> = { bad: 0, warn: 1, none: 2, good: 3 };
@@ -25,8 +25,17 @@ export function serviceDue(w: Watch, now = Date.now()): { due: number; overdue: 
   return { due, overdue: due < now, base: w.lastService ? 'service' : 'acquired' };
 }
 
-export function todos(data: AppData, now = Date.now()): Todo[] {
+export function todos(data: AppData, now = Date.now(), opts: { syncOn?: boolean } = {}): Todo[] {
   const out: Todo[] = [];
+  // everything lives on this device unless it is backed up somewhere
+  const recorded = data.readings.length + data.cycles.length > 0;
+  const lastBackup = data.settings.lastBackupAt ?? 0;
+  if (recorded && !opts.syncOn && now - lastBackup > 30 * DAY_MS) {
+    out.push({
+      key: 'backup', level: 'warn', title: lastBackup ? `백업한 지 ${Math.floor((now - lastBackup) / DAY_MS)}일` : '아직 백업이 없습니다',
+      detail: '기록은 이 기기에만 있습니다. 아래 「백업 파일 저장」이나 구글 드라이브 연결로 지켜 두세요.', watchId: '', action: 'backup',
+    });
+  }
   for (const w of data.watches.filter(x => !x.archived)) {
     const name = watchName(w);
     const rs = data.readings.filter(r => r.watchId === w.id);

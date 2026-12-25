@@ -10,6 +10,7 @@ import { Button, Card, Chip, Header, Pill, Row, Screen, Section, Stat, T } from 
 import { STANDARD_BPH, STATE_LABEL, type LockState } from '@/dsp/timegrapher';
 import { useTimegrapher } from '@/hooks/use-timegrapher';
 import { audioFilesSupported, pickAudio, shareWav } from '@/lib/audio-files';
+import { shareText } from '@/lib/files';
 import { addReading, useStore } from '@/lib/store';
 import { POSITIONS, type Position } from '@/lib/types';
 import { fmtDeg, fmtMs, fmtRate, watchName } from '@/lib/util';
@@ -47,6 +48,7 @@ export default function MeasureScreen() {
   const [mode, setMode] = useState<'standard' | 'long'>('standard');
   const [bphChoice, setBphChoice] = useState<number | 'watch' | 'auto'>('watch');
   const [saved, setSaved] = useState(false);
+  const [doneKeys, setDoneKeys] = useState<Position[]>([]);
   const tg = useTimegrapher();
 
   const linked = params.watchId && data.watches.some(w => w.id === params.watchId) ? params.watchId : null;
@@ -75,6 +77,18 @@ export default function MeasureScreen() {
       bph: r.bph, liftAngle, quality: r.quality, beats: r.beats, seconds: Math.round(r.elapsed),
     });
     setSaved(true);
+    if (position) {
+      // positional session: go on with the next position not measured yet
+      const doneNow = doneKeys.includes(position) ? doneKeys : [...doneKeys, position];
+      setDoneKeys(doneNow);
+      const next = POSITIONS.find(p => !doneNow.includes(p.key));
+      if (next) {
+        setPosition(next.key);
+        setFileMsg(`다음 자세는 ${next.short} ${next.label}입니다. 시계를 그렇게 두고 다시 재기를 누르세요.`);
+      } else {
+        setFileMsg('여섯 자세를 모두 쟀습니다. 시계 기록에서 자세별 차이를 확인하세요.');
+      }
+    }
   };
 
   const [fileMsg, setFileMsg] = useState<string | null>(null);
@@ -96,6 +110,21 @@ export default function MeasureScreen() {
     } catch {
       setFileMsg('이 파일을 열지 못했습니다. m4a나 wav 녹음 파일을 고르세요.');
     }
+  };
+
+  const shareResult = async () => {
+    if (!r || r.rate == null) return;
+    const pos = position ? POSITIONS.find(p => p.key === position)?.label : null;
+    const text = [
+      watch ? watchName(watch) : '기계식 시계',
+      `일오차 ${fmtRate(r.rate)} 초/일`,
+      `비트에러 ${fmtMs(r.beatError)} ms`,
+      `진폭 ${fmtDeg(r.amplitude)}°`,
+      `${r.bph?.toLocaleString() ?? '—'} bph${pos ? `, ${pos}` : ''}`,
+      'Tickly 타임그래퍼로 측정',
+    ].join('\n');
+    const res = await shareText(text);
+    setFileMsg(res === 'copied' ? '측정 결과를 복사했습니다.' : res === 'failed' ? '공유하지 못했습니다.' : null);
   };
 
   const progress = running ? Math.min(1, tg.lockElapsed / seconds) : done ? 1 : 0;
@@ -178,7 +207,10 @@ export default function MeasureScreen() {
                 disabled={saved || !watch || r?.rate == null} onPress={save} />
               <Button title="다시 재기" onPress={begin} />
             </Row>
-            {saved && watch ? <Button kind="ghost" title={`${watchName(watch)} 기록 보기`} onPress={() => router.push(`/collection/${watch.id}`)} /> : null}
+            <Row gap={S.sm} wrap style={{ justifyContent: 'center' }}>
+              {r?.rate != null ? <Button kind="ghost" icon="share" title="결과 공유" onPress={() => void shareResult()} /> : null}
+              {saved && watch ? <Button kind="ghost" icon="watch" title="시계 기록 보기" onPress={() => router.push(`/collection/${watch.id}`)} /> : null}
+            </Row>
           </View>
         ) : (
           <CrownButton label="시작" sub="마이크로 측정" onPress={begin} />
@@ -195,10 +227,10 @@ export default function MeasureScreen() {
       <Section title="자세">
         <Row wrap gap={S.sm}>
           {POSITIONS.map(p => (
-            <Chip key={p.key} label={`${p.short} ${p.label}`} selected={position === p.key} onPress={() => setPosition(position === p.key ? null : p.key)} />
+            <Chip key={p.key} icon={doneKeys.includes(p.key) ? 'check' : undefined} label={`${p.short} ${p.label}`} selected={position === p.key} onPress={() => setPosition(position === p.key ? null : p.key)} />
           ))}
         </Row>
-        <T k="small" style={{ paddingHorizontal: 4 }}>여러 자세에서 재서 저장하면, 시계 화면에서 자세별 차이를 보여 줍니다.</T>
+        <T k="small" style={{ paddingHorizontal: 4 }}>자세를 고르고 재서 저장하면 다음 자세로 넘어갑니다. 여러 자세의 값은 시계 기록에서 자세별 차이로 보여 줍니다.</T>
       </Section>
 
       <Section title="측정 설정">

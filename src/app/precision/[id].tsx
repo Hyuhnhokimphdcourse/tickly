@@ -60,15 +60,15 @@ export default function CycleDetail() {
           {inSpec != null ? <Pill level={inSpec ? 'good' : 'warn'}>{inSpec ? '사양 이내' : '사양 밖'}</Pill> : null}
         </Row>
         <Row style={{ alignItems: 'baseline', gap: 6 }}>
-          <Text style={{ fontFamily: mono, fontSize: 48, color: fit ? t.ink : t.faint, letterSpacing: -1 }}>{quartz ? fmtRate(fit ? fit.rate * 30.4 : null) : fmtRate(fit?.rate ?? null)}</Text>
-          <T k="small">{quartz ? `초/월 (착용 중 관측${fit ? ` · ${fmtRate(fit.rate, 2)} s/d` : ''})` : 's/d (착용 중 관측)'}</T>
+          <Text style={{ fontFamily: mono, fontSize: 52, lineHeight: 56, color: fit ? t.ink : t.line, letterSpacing: -0.5 }}>{!fit ? '--.-' : quartz ? fmtRate(fit.rate * 30.4) : fmtRate(fit.rate)}</Text>
+          <T k="small">{quartz ? `초/월, 찼을 때${fit ? ` (${fmtRate(fit.rate, 2)} s/d)` : ''}` : 's/d, 찼을 때'}</T>
         </Row>
         <Row gap={S.lg}>
           <Stat label="기록" value={String(entries.length)} unit="회" />
           <Stat label="기간" value={fit ? fit.spanDays.toFixed(1) : '0'} unit="일" />
           <Stat label="표준오차" value={fit?.se != null ? `±${fit.se.toFixed(2)}` : '—'} unit="s/d" />
         </Row>
-        <T k="small">{`${fmtDate(c.startedAt)} 시작${range ? (quartz ? ` · 사양 ±${Math.round(range.hi * 30.4)} 초/월` : ` · 사양 ${fmtRate(range.lo, 0)}/${fmtRate(range.hi, 0)} s/d`) : ''}`}</T>
+        <T k="small">{`${fmtDate(c.startedAt)} 시작${range ? (quartz ? `, 사양 ±${Math.round(range.hi * 30.4)} 초/월` : `, 사양 ${fmtRate(range.lo, 0)}/${fmtRate(range.hi, 0)} s/d`) : ''}`}</T>
         {quartz && (!fit || fit.spanDays < 7) ? <T k="small">쿼츠는 오차가 작아서 1주 이상 기록해야 사양과 비교할 수 있습니다.</T> : null}
       </Card>
 

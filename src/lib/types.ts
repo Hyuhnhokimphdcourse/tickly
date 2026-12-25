@@ -101,6 +101,8 @@ export interface Settings {
   longSeconds: number;
   /** first-run introduction finished or skipped */
   onboarded?: boolean;
+  /** last time a backup file was saved (epoch ms) */
+  lastBackupAt?: number;
 }
 
 export interface AppData {

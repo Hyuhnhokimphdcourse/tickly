@@ -204,6 +204,10 @@ export function patchSettings(p: Partial<Settings>) {
 }
 
 // ---------- backup ----------
+/** Remember when a backup file was last saved (drives the backup reminder). */
+export function markBackedUp() {
+  patchSettings({ lastBackupAt: now() });
+}
 export function exportJson(): string {
   return JSON.stringify(data, null, 2);
 }

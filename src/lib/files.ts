@@ -11,3 +11,12 @@ export async function saveTextFile(name: string, text: string, _mime: string): P
 export async function pickTextFile(_accept: string): Promise<{ name: string; text: string } | null> {
   return null;
 }
+
+export async function shareText(text: string): Promise<'shared' | 'copied' | 'cancelled' | 'failed'> {
+  try {
+    const r = await Share.share({ message: text });
+    return r.action === Share.dismissedAction ? 'cancelled' : 'shared';
+  } catch {
+    return 'failed';
+  }
+}
