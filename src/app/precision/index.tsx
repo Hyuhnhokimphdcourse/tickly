@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 
 import { SyncBanner } from '@/components/sync-banner';
-import { Button, Card, Chip, Empty, Pill, Row, Screen, Section, T } from '@/components/ui';
+import { Button, Card, Chip, Empty, Header, Pill, Screen, Section, T } from '@/components/ui';
 import { fitPrecision } from '@/lib/precision';
 import { startCycle, useStore } from '@/lib/store';
 import { fmtDate, fmtRate, watchName } from '@/lib/util';
@@ -36,14 +36,8 @@ export default function PrecisionList() {
   return (
     <Screen>
       <SyncBanner />
-      <Row style={{ justifyContent: 'space-between', alignItems: 'flex-end' }}>
-        <View style={{ gap: 4 }}>
-          <T k="label">Precision log</T>
-          <T k="h1">정밀 로그</T>
-        </View>
-        <Button kind="primary" title="+ 사이클" disabled={!watches.length} onPress={() => setPicking(!picking)} />
-      </Row>
-      <T k="small">시계가 가리키는 시각을 며칠 간격으로 기록해 실제 착용 중 일오차를 계산합니다. 시계를 다시 맞추거나 조정·오버홀한 뒤에는 새 사이클을 시작하세요.</T>
+      <Header title="정밀 로그" right={<Button kind="primary" icon="plus" title="새 사이클" disabled={!watches.length} onPress={() => setPicking(!picking)} />} />
+      <T k="small">시계가 가리키는 시각을 며칠 간격으로 기록해, 실제로 찼을 때의 일오차를 계산합니다. 시계를 다시 맞추거나 조정, 오버홀한 뒤에는 새 사이클을 시작하세요.</T>
 
       {picking ? (
         <Section title="어느 시계로 시작할까요?">
@@ -65,10 +59,11 @@ export default function PrecisionList() {
             <Card key={c.id} onPress={() => router.push(`/precision/${c.id}`)} style={{ flexDirection: 'row', alignItems: 'center', gap: S.md }}>
               <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
                 <T k="h3" numberOfLines={1}>{watchName(w!)}</T>
-                <T k="small">{`${fmtDate(c.startedAt)} 시작 · ${c.entries.length}회 기록 · 마지막 ${fmtDate(lastT)}`}</T>
+                <T k="small">{`${fmtDate(c.startedAt)} 시작, ${c.entries.length}회 기록`}</T>
+                <T k="small">{`마지막 기록 ${fmtDate(lastT)}`}</T>
               </View>
               <View style={{ alignItems: 'flex-end', gap: 4 }}>
-                <Text style={{ fontFamily: mono, fontSize: 18, fontWeight: '700', color: t.ink }}>{f ? fmtRate(f.rate) : '—'}<Text style={{ fontSize: 11, color: t.muted }}> s/d</Text></Text>
+                <Text style={{ fontFamily: mono, fontSize: 18, color: t.ink }}>{f ? fmtRate(f.rate) : '—'}<Text style={{ fontSize: 11, color: t.muted }}> s/d</Text></Text>
                 <Pill level={c.endedAt == null ? level : 'none'}>{c.endedAt == null ? (f ? `${f.spanDays.toFixed(1)}일` : '진행 중') : '완료'}</Pill>
               </View>
             </Card>

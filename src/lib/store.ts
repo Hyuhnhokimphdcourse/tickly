@@ -1,7 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSyncExternalStore } from 'react';
 
-import type { AppData, Cycle, Reading, Settings, Watch } from './types';
+import { mergeData } from './cloud/merge';
+import type { AppData, Cycle, Reading, ServiceRecord, Settings, Watch } from './types';
 import { dayKey, newId } from './util';
 
 const KEY = 'tickly.data.v1';
@@ -12,6 +13,7 @@ const DEFAULT_SETTINGS: Settings = {
   defaultLiftAngle: 52,
   standardSeconds: 30,
   longSeconds: 60,
+  onboarded: false,
 };
 
 let data: AppData = { version: 1, watches: [], readings: [], cycles: [], wear: {}, settings: DEFAULT_SETTINGS };
@@ -136,6 +138,24 @@ export function moveWatch(id: string, dir: -1 | 1) {
   set({ ...data, watches: list.map((w, k) => (w.order === k ? w : { ...w, order: k, updatedAt: now() })) });
 }
 
+// ---------- service history ----------
+/** Latest overhaul date among the records (falls back to the manually entered date). */
+function lastOverhaul(services: ServiceRecord[], manual: string): string {
+  const d = services.filter(s => s.kind === 'overhaul').map(s => s.date).sort().pop() ?? '';
+  return d > manual ? d : manual;
+}
+export function addService(watchId: string, rec: Omit<ServiceRecord, 'id'>) {
+  const w = data.watches.find(x => x.id === watchId);
+  if (!w) return;
+  const services = [...(w.services ?? []), { ...rec, id: newId('s') }].sort((a, b) => a.date.localeCompare(b.date));
+  patchWatch(watchId, { services, lastService: lastOverhaul(services, w.lastService) });
+}
+export function deleteService(watchId: string, id: string) {
+  const w = data.watches.find(x => x.id === watchId);
+  if (!w) return;
+  patchWatch(watchId, { services: (w.services ?? []).filter(s => s.id !== id) });
+}
+
 // ---------- readings ----------
 export function addReading(r: Omit<Reading, 'id' | 'at'> & { at?: number }): Reading {
   const rec: Reading = { ...r, at: r.at ?? Date.now(), id: newId('r') };
@@ -187,11 +207,13 @@ export function patchSettings(p: Partial<Settings>) {
 export function exportJson(): string {
   return JSON.stringify(data, null, 2);
 }
+/** Restore a backup by merging it into the current data (same rules as sync: nothing newer is lost). */
 export function importJson(raw: string): boolean {
   try {
     const p = JSON.parse(raw) as AppData;
     if (!Array.isArray(p.watches) || !Array.isArray(p.readings)) return false;
-    set({ ...data, ...p, settings: { ...data.settings, ...p.settings } });
+    const incoming: AppData = { ...p, cycles: p.cycles ?? [], wear: p.wear ?? {}, settings: data.settings };
+    set({ ...mergeData(data, incoming), settings: data.settings });
     return true;
   } catch {
     return false;

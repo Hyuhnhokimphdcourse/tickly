@@ -38,7 +38,8 @@ export function TimingDiagram({ points, height = 220, windowS = 12 }: { points: 
   const Y = (tt: number) => 10 + (1 - (last - tt) / windowS) * (height - 20);
   const ticks = niceTicks(mid - half, mid + half, 4);
   return (
-    <View onLayout={onLayout} style={{ height, borderRadius: 14, overflow: 'hidden', backgroundColor: t.scope }}>
+    <View onLayout={onLayout} accessibilityLabel="타이밍 다이어그램: 점의 기울기가 일오차, 두 줄 사이 간격이 비트에러입니다"
+      style={{ height, borderRadius: 10, overflow: 'hidden', backgroundColor: t.scope, borderWidth: 1, borderColor: t.scopeGrid }}>
       <Svg width={w} height={height}>
         {ticks.map(v => (
           <Line key={v} x1={X(v)} x2={X(v)} y1={0} y2={height} stroke={t.scopeGrid} strokeWidth={1} />
@@ -53,14 +54,14 @@ export function TimingDiagram({ points, height = 220, windowS = 12 }: { points: 
               key={i}
               cx={X(p.x)}
               cy={Y(p.t)}
-              r={1.6 + 2.4 * Math.max(0.2, p.a)}
+              r={1.8 + 2.2 * Math.max(0.2, p.a)}
               fill={p.parity === 0 ? t.scopeInk : t.scopeToc}
               opacity={Math.max(0.12, 1 - age * 0.9)}
             />
           );
         })}
-        {ticks.map(v => (
-          <SvgText key={`l${v}`} x={X(v) + 3} y={height - 6} fill="#6E7F99" fontSize={9} fontFamily={mono}>{`${+(v - mid).toFixed(1)}ms`}</SvgText>
+        {ticks.filter(v => X(v) > 4 && X(v) < w - 40).map(v => (
+          <SvgText key={`l${v}`} x={X(v) + 3} y={height - 6} fill={t.scopeLabel} fontSize={11} fontFamily={mono}>{`${+(v - mid).toFixed(1)}ms`}</SvgText>
         ))}
       </Svg>
     </View>

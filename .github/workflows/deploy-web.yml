@@ -34,10 +34,14 @@ jobs:
         run: npm run test:jjy
       - name: Typecheck
         run: npx tsc --noEmit
+      - name: Lint
+        run: npx expo lint
       - name: Export web
         run: npx expo export --platform web --output-dir dist
-      - name: SPA fallback for deep links
-        run: cp dist/index.html dist/404.html && touch dist/.nojekyll
+        env:
+          EXPO_NO_TELEMETRY: 1
+      - name: Offline cache list, SPA fallback for deep links
+        run: node scripts/pwa-postexport.mjs dist
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

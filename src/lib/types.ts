@@ -37,8 +37,27 @@ export interface Watch {
   };
   /** measured power reserve, hours */
   prMeasured: number | null;
+  /** service history, newest last */
+  services?: ServiceRecord[];
   /** last local edit, epoch ms (sync merge) */
   updatedAt?: number;
+}
+
+export type ServiceKind = 'overhaul' | 'regulation' | 'battery' | 'gasket' | 'repair' | 'other';
+
+export const SERVICE_LABEL: Record<ServiceKind, string> = {
+  overhaul: '오버홀', regulation: '조정', battery: '전지 교체', gasket: '방수 점검', repair: '수리', other: '기타',
+};
+
+export interface ServiceRecord {
+  id: string;
+  /** YYYY-MM-DD */
+  date: string;
+  kind: ServiceKind;
+  shop: string;
+  /** in the user's currency, optional */
+  cost: number | null;
+  notes: string;
 }
 
 export interface Reading {
@@ -80,6 +99,8 @@ export interface Settings {
   defaultLiftAngle: number;
   standardSeconds: number;
   longSeconds: number;
+  /** first-run introduction finished or skipped */
+  onboarded?: boolean;
 }
 
 export interface AppData {

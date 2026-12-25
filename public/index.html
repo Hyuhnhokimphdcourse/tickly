@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>%WEB_TITLE%</title>
+    <meta name="description" content="아이폰 마이크로 기계식 시계의 일오차·비트에러·진폭을 재고, 컬렉션과 정확도 기록을 관리합니다." />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#E9ECF0" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0D121A" />
+    <meta name="color-scheme" content="light dark" />
+    <!-- installable web app (home screen) -->
+    <link rel="manifest" href="/tickly/manifest.webmanifest" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/tickly/icons/favicon-48.png" />
+    <link rel="apple-touch-icon" href="/tickly/icons/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Tickly" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="format-detection" content="telephone=no" />
+    <!-- The `react-native-web` recommended style reset: https://necolas.github.io/react-native-web/docs/setup/#root-element -->
+    <style id="expo-reset">
+      html, body { height: 100%; }
+      body { overflow: hidden; margin: 0; background: #EEF1F5; -webkit-tap-highlight-color: transparent; }
+      @media (prefers-color-scheme: dark) { body { background: #0B1017; } }
+      #root { display: flex; height: 100%; flex: 1; }
+      /* shown until the app's JavaScript takes over #root */
+      .boot { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+        background: #13254A; color: #EADCBC; font: 600 15px/1.4 -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", system-ui, sans-serif; }
+      .boot img { width: 88px; height: 88px; border-radius: 20px; }
+      .boot small { color: #9FB0CF; font-weight: 500; }
+    </style>
+  </head>
+
+  <body>
+    <noscript>이 앱은 자바스크립트가 필요합니다. You need to enable JavaScript to run this app.</noscript>
+    <div id="root"><div class="boot"><img src="/tickly/icons/icon-192.png" alt="" /><div>Tickly</div><small>불러오는 중…</small></div></div>
+  </body>
+</html>

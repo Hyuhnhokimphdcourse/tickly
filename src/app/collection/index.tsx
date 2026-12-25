@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { SyncBanner } from '@/components/sync-banner';
-import { Button, Card, Chip, Empty, Pill, Row, Screen, T, WatchThumb } from '@/components/ui';
+import { Button, Card, Chip, Empty, Header, Pill, Row, Screen, T, WatchThumb } from '@/components/ui';
 import { diagnose } from '@/lib/diagnose';
 import { useStore } from '@/lib/store';
 import { MOVEMENT_LABEL } from '@/lib/types';
@@ -35,19 +35,13 @@ export default function CollectionScreen() {
   return (
     <Screen>
       <SyncBanner />
-      <Row style={{ justifyContent: 'space-between', alignItems: 'flex-end' }}>
-        <View style={{ gap: 4 }}>
-          <T k="label">Collection</T>
-          <T k="h1">컬렉션</T>
-        </View>
-        <Button kind="primary" title="+ 시계" onPress={() => router.push('/collection/edit')} />
-      </Row>
+      <Header title="컬렉션" right={<Button kind="primary" icon="plus" title="시계 추가" onPress={() => router.push('/collection/edit')} />} />
 
       {loaded && rows.length === 0 ? (
         <Empty
           title="아직 등록된 시계가 없습니다"
-          body="사진을 찍으면 AI가 브랜드·모델·칼리버와 사양(진동수, 리프트각, 일오차 사양)을 웹에서 찾아 채웁니다. 그다음 측정 탭에서 바로 잴 수 있습니다."
-          action={<Button kind="primary" title="첫 시계 추가" onPress={() => router.push('/collection/edit')} />}
+          body="내장 목록에서 고르거나 직접 입력하면 진동수, 리프트각, 제조사 오차 범위가 채워집니다. Claude API 키를 넣으면 사진으로 모델을 찾아 줍니다."
+          action={<Button kind="primary" icon="plus" title="첫 시계 등록" onPress={() => router.push('/collection/edit')} />}
         />
       ) : (
         <>
@@ -80,7 +74,7 @@ export default function CollectionScreen() {
                     <T k="small" numberOfLines={1}>{[w.caliber, MOVEMENT_LABEL[w.movement], w.archived ? '보관됨' : ''].filter(Boolean).join(' · ') || '칼리버 미입력'}</T>
                   </View>
                   <View style={{ alignItems: 'flex-end', gap: 4 }}>
-                    <Text style={{ fontFamily: mono, fontSize: 17, fontWeight: '700', color: t.ink }}>{last ? fmtRate(last.rate) : '—'}<Text style={{ fontSize: 11, color: t.muted }}> s/d</Text></Text>
+                    <Text style={{ fontFamily: mono, fontSize: 17, color: t.ink }}>{last ? fmtRate(last.rate) : '—'}<Text style={{ fontSize: 11, color: t.muted }}> s/d</Text></Text>
                     <Pill level={dg.level}>{dg.verdict}</Pill>
                   </View>
                 </Card>
@@ -96,7 +90,7 @@ export default function CollectionScreen() {
                     </View>
                     <T k="h3" numberOfLines={1}>{watchName(w)}</T>
                     <Row style={{ justifyContent: 'space-between' }}>
-                      <Text style={{ fontFamily: mono, fontWeight: '700', color: t.ink }}>{last ? `${fmtRate(last.rate)} s/d` : '—'}</Text>
+                      <Text style={{ fontFamily: mono, color: t.ink }}>{last ? `${fmtRate(last.rate)} s/d` : '—'}</Text>
                       <Pill level={dg.level}>{dg.verdict}</Pill>
                     </Row>
                   </Card>

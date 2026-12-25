@@ -4,14 +4,16 @@ import { useMemo, useState } from 'react';
 import { Linking, Pressable, Text, View } from 'react-native';
 
 import { LineChart } from '@/components/charts';
-import { Button, Card, Divider, Empty, Pill, Row, Screen, Section, Stat, T, levelColors } from '@/components/ui';
+import { Icon } from '@/components/icons';
+import { ServiceSection } from '@/components/service-section';
+import { Button, Card, Divider, Empty, IconButton, Pill, Row, Screen, Section, Stat, T, levelColors } from '@/components/ui';
 import { diagnose, latestByPosition, positionalSpread } from '@/lib/diagnose';
 import { fitPrecision } from '@/lib/precision';
 import { useNow } from '@/hooks/use-now';
 import { deleteReading, patchWatch, startCycle, toggleWear, useStore } from '@/lib/store';
 import { MOVEMENT_LABEL, POSITIONS } from '@/lib/types';
 import { DAY_MS, dayKey, fmtDate, fmtDateTime, fmtDeg, fmtMs, fmtRate, watchName } from '@/lib/util';
-import { mono, R, S, useT } from '@/theme';
+import { F, R, S, useT } from '@/theme';
 
 const SRC_LABEL = { ai: ['AI 검색', 'none'], verified: ['출처 검증됨', 'good'], user: ['직접 입력', 'none'], '': ['', 'none'] } as const;
 
@@ -88,7 +90,7 @@ export default function WatchDetail() {
         {last ? (
           <>
             <Row style={{ alignItems: 'baseline', gap: 6 }}>
-              <Text style={{ fontFamily: mono, fontSize: 44, fontWeight: '700', color: t.ink, letterSpacing: -1 }}>{fmtRate(last.rate)}</Text>
+              <Text style={{ fontFamily: F.numSemi, fontSize: 52, lineHeight: 56, color: t.ink, letterSpacing: -0.5 }}>{fmtRate(last.rate)}</Text>
               <T k="small">s/d</T>
             </Row>
             <Row gap={S.lg}>
@@ -96,7 +98,7 @@ export default function WatchDetail() {
               <Stat label="진폭" value={fmtDeg(last.amplitude)} unit="°" />
               <Stat label="자세" value={last.position ?? '—'} />
             </Row>
-            <T k="small">{`${fmtDateTime(last.at)} · ${last.bph.toLocaleString()} BPH · 신호 ${Math.round(last.quality * 100)}%`}</T>
+            <T k="small">{`${fmtDateTime(last.at)}, ${last.bph.toLocaleString()} bph, 신호 ${Math.round(last.quality * 100)}%`}</T>
           </>
         ) : (
           <T k="small">아직 타임그래퍼 기록이 없습니다.</T>
@@ -106,7 +108,7 @@ export default function WatchDetail() {
             <Divider />
             <Row style={{ justifyContent: 'space-between' }}>
               <T>착용 일오차 (정밀 로그)</T>
-              <T k="num">{`${fmtRate(openFit.rate)} s/d · ${openFit.spanDays.toFixed(1)}일`}</T>
+              <T k="num">{`${fmtRate(openFit.rate)} s/d (${openFit.spanDays.toFixed(1)}일)`}</T>
             </Row>
           </>
         ) : null}
@@ -149,14 +151,14 @@ export default function WatchDetail() {
       ) : null}
 
       {byPos.size ? (
-        <Section title="자세별 일오차" right={spread ? <T k="small">{`편차 ${spread.spread.toFixed(1)} s/d · ${spread.n}자세`}</T> : null}>
+        <Section title="자세별 일오차" right={spread ? <T k="small">{`${spread.n}자세 편차 ${spread.spread.toFixed(1)} s/d`}</T> : null}>
           <Card style={{ gap: 0, paddingVertical: S.sm }}>
             {POSITIONS.filter(p => byPos.has(p.key)).map((p, i) => {
               const r = byPos.get(p.key)!;
               return (
                 <Row key={p.key} style={{ justifyContent: 'space-between', paddingVertical: 8, borderTopWidth: i ? 1 : 0, borderTopColor: t.line }}>
                   <T>{`${p.short} ${p.label}`}</T>
-                  <T k="num">{`${fmtRate(r.rate)} s/d · ${fmtDeg(r.amplitude)}° · ${fmtMs(r.beatError)} ms`}</T>
+                  <T k="num">{`${fmtRate(r.rate)} s/d   ${fmtDeg(r.amplitude)}°   ${fmtMs(r.beatError)} ms`}</T>
                 </Row>
               );
             })}
@@ -169,15 +171,15 @@ export default function WatchDetail() {
           {ledger.map(([k, v], i) => (
             <Row key={k} style={{ justifyContent: 'space-between', paddingVertical: 8, borderTopWidth: i ? 1 : 0, borderTopColor: t.line, gap: S.md }}>
               <T k="small">{k}</T>
-              <T k="num" style={{ flexShrink: 1, textAlign: 'right' }}>{v}</T>
+              <T k={/[가-힣]/.test(v) ? 'body' : 'num'} style={{ flexShrink: 1, textAlign: 'right' }}>{v}</T>
             </Row>
           ))}
         </Card>
         {w.spec.sources.length ? (
           <View style={{ gap: 4 }}>
             {w.spec.sources.map(s => (
-              <Pressable key={s.url} onPress={() => void Linking.openURL(s.url)}>
-                <T k="small" color={t.accent} numberOfLines={1}>{`↗ ${s.title}`}</T>
+              <Pressable key={s.url} accessibilityRole="link" onPress={() => void Linking.openURL(s.url)}>
+                <Row gap={6}><Icon name="link" size={14} color={t.accent} /><T k="small" color={t.accent} numberOfLines={1} style={{ flex: 1 }}>{s.title}</T></Row>
               </Pressable>
             ))}
           </View>
@@ -192,14 +194,13 @@ export default function WatchDetail() {
               <Row key={r.id} style={{ paddingVertical: 9, borderTopWidth: i ? 1 : 0, borderTopColor: t.line, justifyContent: 'space-between' }}>
                 <View style={{ gap: 2 }}>
                   <T k="num">{`${fmtRate(r.rate)} s/d  ${fmtMs(r.beatError)} ms  ${fmtDeg(r.amplitude)}°`}</T>
-                  <T k="small">{`${fmtDateTime(r.at)}${r.position ? ` · ${r.position}` : ''} · 신호 ${Math.round(r.quality * 100)}%`}</T>
+                  <T k="small">{`${fmtDateTime(r.at)}${r.position ? `, ${r.position}` : ''}, 신호 ${Math.round(r.quality * 100)}%`}</T>
                 </View>
-                <Pressable
-                  accessibilityLabel="기록 삭제"
-                  onPress={() => { if (armed === r.id) { deleteReading(r.id); setArmed(null); } else setArmed(r.id); }}
-                  style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, backgroundColor: armed === r.id ? t.bad : 'transparent' }}>
-                  <Text style={{ color: armed === r.id ? '#fff' : t.faint, fontWeight: '700' }}>{armed === r.id ? '삭제' : '×'}</Text>
-                </Pressable>
+                {armed === r.id ? (
+                  <Button kind="danger" title="삭제" onPress={() => { deleteReading(r.id); setArmed(null); }} />
+                ) : (
+                  <IconButton icon="trash" label="기록 삭제" color={t.faint} onPress={() => setArmed(r.id)} />
+                )}
               </Row>
             ))}
           </Card>
@@ -214,7 +215,7 @@ export default function WatchDetail() {
               return (
                 <Pressable key={c.id} onPress={() => router.navigate(`/precision/${c.id}`)}>
                   <Row style={{ paddingVertical: 10, borderTopWidth: i ? 1 : 0, borderTopColor: t.line, justifyContent: 'space-between' }}>
-                    <T>{`${fmtDate(c.startedAt)} 시작${c.endedAt == null ? ' · 진행 중' : ''}`}</T>
+                    <T>{`${fmtDate(c.startedAt)} 시작${c.endedAt == null ? ', 진행 중' : ''}`}</T>
                     <T k="num">{f ? `${fmtRate(f.rate)} s/d` : `${c.entries.length}회`}</T>
                   </Row>
                 </Pressable>
@@ -224,9 +225,11 @@ export default function WatchDetail() {
         </Section>
       ) : null}
 
+      <ServiceSection watch={w} />
+
       <Row gap={S.sm}>
-        <Button style={{ flex: 1 }} title={w.favorite ? '즐겨찾기 해제' : '즐겨찾기'} onPress={() => patchWatch(w.id, { favorite: !w.favorite })} />
-        <Button style={{ flex: 1 }} title={w.archived ? '보관 해제' : '보관'} onPress={() => patchWatch(w.id, { archived: !w.archived })} />
+        <Button style={{ flex: 1 }} icon={w.favorite ? 'starFill' : 'star'} title={w.favorite ? '즐겨찾기 해제' : '즐겨찾기'} onPress={() => patchWatch(w.id, { favorite: !w.favorite })} />
+        <Button style={{ flex: 1 }} icon="archive" title={w.archived ? '보관 해제' : '보관함으로'} onPress={() => patchWatch(w.id, { archived: !w.archived })} />
       </Row>
     </Screen>
   );

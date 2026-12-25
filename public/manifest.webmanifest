@@ -1,0 +1,20 @@
+{
+  "id": "/tickly/",
+  "name": "Tickly — 시계 정확도·타임그래퍼",
+  "short_name": "Tickly",
+  "description": "아이폰 마이크로 기계식 시계의 일오차·비트에러·진폭을 재고, 컬렉션과 정확도 기록을 관리합니다.",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "/tickly/",
+  "scope": "/tickly/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#13254A",
+  "theme_color": "#E9ECF0",
+  "categories": ["utilities", "lifestyle"],
+  "icons": [
+    { "src": "/tickly/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/tickly/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/tickly/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

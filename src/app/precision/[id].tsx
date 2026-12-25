@@ -60,7 +60,7 @@ export default function CycleDetail() {
           {inSpec != null ? <Pill level={inSpec ? 'good' : 'warn'}>{inSpec ? '사양 이내' : '사양 밖'}</Pill> : null}
         </Row>
         <Row style={{ alignItems: 'baseline', gap: 6 }}>
-          <Text style={{ fontFamily: mono, fontSize: 48, fontWeight: '700', color: fit ? t.ink : t.faint, letterSpacing: -1 }}>{quartz ? fmtRate(fit ? fit.rate * 30.4 : null) : fmtRate(fit?.rate ?? null)}</Text>
+          <Text style={{ fontFamily: mono, fontSize: 48, color: fit ? t.ink : t.faint, letterSpacing: -1 }}>{quartz ? fmtRate(fit ? fit.rate * 30.4 : null) : fmtRate(fit?.rate ?? null)}</Text>
           <T k="small">{quartz ? `초/월 (착용 중 관측${fit ? ` · ${fmtRate(fit.rate, 2)} s/d` : ''})` : 's/d (착용 중 관측)'}</T>
         </Row>
         <Row gap={S.lg}>
@@ -81,7 +81,7 @@ export default function CycleDetail() {
           <T k="small" style={{ textAlign: 'center' }}>1) 시계 분침이 가리킬 시각을 맞추고{'\n'}2) 시계 초침이 12를 지나는 순간 아래 원을 누르세요.</T>
           <Row gap={6} style={{ justifyContent: 'center' }}>
             {[[-60, '−h'], [-1, '−']].map(([d, l]) => <Step key={l} label={String(l)} onPress={() => setTarget(x => x + Number(d))} />)}
-            <Text style={{ fontFamily: mono, fontSize: 30, fontWeight: '700', color: t.ink, minWidth: 96, textAlign: 'center' }}>{fmtTarget(target)}</Text>
+            <Text style={{ fontFamily: mono, fontSize: 30, color: t.ink, minWidth: 96, textAlign: 'center' }}>{fmtTarget(target)}</Text>
             <T k="num" color={t.muted}>:00</T>
             {[[1, '+'], [60, '+h']].map(([d, l]) => <Step key={l} label={String(l)} onPress={() => setTarget(x => x + Number(d))} />)}
           </Row>
@@ -93,7 +93,7 @@ export default function CycleDetail() {
       {mode === 'result' && tap ? (
         <Card style={{ gap: S.md }}>
           <T k="label">이번 기록 (시계 − 기준)</T>
-          <Text style={{ fontFamily: mono, fontSize: 36, fontWeight: '700', color: t.ink }}>{`${fmtSigned(tap.off)} s`}</Text>
+          <Text style={{ fontFamily: mono, fontSize: 36, color: t.ink }}>{`${fmtSigned(tap.off)} s`}</Text>
           <T k="small">{`탭 ${fmtDateTime(tap.t)}:${pad(new Date(tap.t).getSeconds())} · 시계 ${fmtTarget(target)}:00`}</T>
           <Row gap={S.sm}>
             <Button style={{ flex: 1 }} kind="primary" title="저장" onPress={saveEntry} />
@@ -208,7 +208,7 @@ function TapDial({ onTap }: { onTap: (ms: number) => void }) {
           <Circle cx={c} cy={c} r={5} fill={t.accent} />
         </Svg></View>
       </Pressable>
-      <Text style={{ fontFamily: mono, fontSize: 26, fontWeight: '700', color: t.ink }}>{`${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}.${Math.floor(d.getMilliseconds() / 100)}`}</Text>
+      <Text style={{ fontFamily: mono, fontSize: 26, color: t.ink }}>{`${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}.${Math.floor(d.getMilliseconds() / 100)}`}</Text>
       <T k="small">이 기기 시각(네트워크 동기화) 기준</T>
     </View>
   );

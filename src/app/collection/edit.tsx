@@ -4,7 +4,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
 import { Linking, Platform, Pressable, View } from 'react-native';
 
-import { Button, Card, Chip, Field, Pill, Row, Screen, Section, T, WatchGlyph } from '@/components/ui';
+import { Icon } from '@/components/icons';
+import { Button, Card, Chip, Field, Pill, Row, Screen, Section, T } from '@/components/ui';
 import { STANDARD_BPH } from '@/dsp/timegrapher';
 import { AiError, identifyWatch, type AiWatch } from '@/lib/ai';
 import { CATALOG, findCatalog, type CatalogEntry } from '@/lib/catalog';
@@ -144,7 +145,7 @@ export default function EditWatch() {
       <Card style={{ gap: S.md }}>
         <Row gap={S.lg}>
           <View style={{ width: 96, height: 96, borderRadius: R.lg, overflow: 'hidden', backgroundColor: t.surface2, alignItems: 'center', justifyContent: 'center' }}>
-            {photo ? <Image source={{ uri: photo.uri }} style={{ width: 96, height: 96 }} contentFit="cover" /> : <WatchGlyph size={44} color={t.faint} />}
+            {photo ? <Image source={{ uri: photo.uri }} style={{ width: 96, height: 96 }} contentFit="cover" /> : <Icon name="watch" size={44} color={t.faint} strokeWidth={1.4} />}
           </View>
           <View style={{ flex: 1, gap: S.sm }}>
             {Platform.OS !== 'web' ? <Button title="사진 찍기" onPress={() => void pick(true)} /> : null}
@@ -225,7 +226,7 @@ export default function EditWatch() {
         {sources.length ? (
           <View style={{ gap: 4 }}>
             {sources.map(s => (
-              <Pressable key={s.url} onPress={() => void Linking.openURL(s.url)}><T k="small" color={t.accent} numberOfLines={1}>{`↗ ${s.title}`}</T></Pressable>
+              <Pressable key={s.url} onPress={() => void Linking.openURL(s.url)}><Row gap={6}><Icon name="link" size={14} color={t.accent} /><T k="small" color={t.accent} numberOfLines={1} style={{ flex: 1 }}>{s.title}</T></Row></Pressable>
             ))}
           </View>
         ) : null}
