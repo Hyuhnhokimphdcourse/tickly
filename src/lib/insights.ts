@@ -1,7 +1,7 @@
 import { diagnose, type Level } from './diagnose';
 import { fitPrecision } from './precision';
 import type { AppData, Watch } from './types';
-import { DAY_MS, watchName, YEAR_MS } from './util';
+import { DAY_MS, fmtSpan, watchName, YEAR_MS } from './util';
 
 /** Collection-wide to-do list: what to measure, log or service next. Rules are app-defined. */
 export interface Todo {
@@ -46,7 +46,7 @@ export function todos(data: AppData, now = Date.now(), opts: { syncOn?: boolean 
       if (!rs.length) out.push({ key: `m${w.id}`, level: 'none', title: `${name} 첫 측정`, detail: '타임그래퍼로 한 번 재 두면 이후 변화와 비교할 수 있습니다.', watchId: w.id, action: 'measure' });
       else if (now - last > 30 * DAY_MS) out.push({ key: `m${w.id}`, level: 'none', title: `${name} 측정한 지 ${Math.floor((now - last) / DAY_MS)}일`, detail: '한 달에 한 번 정도 재면 추세가 보입니다.', watchId: w.id, action: 'measure' });
     } else if (!cycles.length) {
-      out.push({ key: `q${w.id}`, level: 'none', title: `${name} 월차 확인`, detail: '쿼츠는 정밀 로그를 1–2주 기록해 초/월 오차를 봅니다.', watchId: w.id, action: 'log' });
+      out.push({ key: `q${w.id}`, level: 'none', title: `${name} 월차 확인`, detail: '쿼츠는 정밀 로그를 1주 이상 기록해 한 달 오차를 봅니다.', watchId: w.id, action: 'log' });
     }
     if (open) {
       const lastT = open.entries.length ? open.entries[open.entries.length - 1].t : open.startedAt;
@@ -55,7 +55,7 @@ export function todos(data: AppData, now = Date.now(), opts: { syncOn?: boolean 
     const due = serviceDue(w, now);
     if (due) {
       const days = Math.round((due.due - now) / DAY_MS);
-      if (days < 0) out.push({ key: `s${w.id}`, level: 'warn', title: `${name} 오버홀 주기 지남`, detail: `권장 주기 ${w.spec.serviceYears}년이 ${-days}일 지났습니다.`, watchId: w.id, action: 'detail' });
+      if (days < 0) out.push({ key: `s${w.id}`, level: 'warn', title: `${name} 오버홀 주기 지남`, detail: `권장 주기 ${w.spec.serviceYears}년에서 ${fmtSpan(-days)} 지났습니다.`, watchId: w.id, action: 'detail' });
       else if (days <= 90) out.push({ key: `s${w.id}`, level: 'none', title: `${name} 오버홀 ${days}일 남음`, detail: `권장 주기 ${w.spec.serviceYears}년 기준입니다.`, watchId: w.id, action: 'detail' });
     }
     const dg = diagnose(w, data.readings, data.cycles, now);

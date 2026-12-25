@@ -23,6 +23,8 @@
       body { overflow: hidden; margin: 0; background: #EEF1F5; -webkit-tap-highlight-color: transparent; }
       @media (prefers-color-scheme: dark) { body { background: #0B1017; } }
       #root { display: flex; height: 100%; flex: 1; }
+      /* Korean wraps between words, not inside them; very long tokens may still break */
+      #root div, #root span { word-break: keep-all; overflow-wrap: break-word; }
       /* shown until the app's JavaScript takes over #root */
       .boot { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
         background: #13254A; color: #EADCBC; font: 600 15px/1.4 -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", system-ui, sans-serif; }

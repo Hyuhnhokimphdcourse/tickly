@@ -45,6 +45,7 @@ export default function EditWatch() {
   const [sources, setSources] = useState<Source[]>(base.spec.sources);
   const [ai, setAi] = useState<{ busy: boolean; msg?: string; err?: boolean; res?: AiWatch } | null>(null);
   const [armed, setArmed] = useState(false);
+  const [formErr, setFormErr] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const specTouched = useRef(false);
 
@@ -121,7 +122,8 @@ export default function EditWatch() {
   };
 
   const save = async () => {
-    if (!f.brand.trim() && !f.model.trim()) { setAi({ busy: false, err: true, msg: '브랜드나 모델 중 하나는 입력하세요.' }); return; }
+    if (!f.brand.trim() && !f.model.trim()) { setFormErr('브랜드나 모델 중 하나는 입력하세요. 위 내장 목록에서 고르면 한 번에 채워집니다.'); return; }
+    setFormErr(null);
     let photoUri = base.photo;
     if (photo && photo.uri !== base.photo) {
       try { photoUri = await persistPhoto(photo.uri); } catch { photoUri = photo.uri; }
@@ -149,24 +151,26 @@ export default function EditWatch() {
           </View>
           <View style={{ flex: 1, gap: S.sm }}>
             {Platform.OS !== 'web' ? <Button title="사진 찍기" onPress={() => void pick(true)} /> : null}
-            <Button title={photo ? '다른 사진 선택' : '앨범에서 선택'} onPress={() => void pick(false)} />
+            <Button title={photo ? '다른 사진 고르기' : '앨범에서 고르기'} onPress={() => void pick(false)} />
           </View>
         </Row>
-        {ai?.busy ? (
+        {!data.settings.apiKeySet ? (
+          <T k="small">사진으로 모델을 찾거나 사양을 웹에서 검색하려면 기록 탭의 설정에서 Claude API 키를 넣으세요. 키 없이도 아래 내장 목록이나 직접 입력으로 등록할 수 있습니다.</T>
+        ) : ai?.busy ? (
           <Row style={{ justifyContent: 'space-between' }}>
-            <T k="small">웹에서 모델과 사양을 찾는 중… (보통 20–60초)</T>
+            <T k="small">웹에서 모델과 사양을 찾는 중입니다. 보통 20–60초 걸립니다.</T>
             <Button kind="ghost" title="멈추기" onPress={() => abortRef.current?.abort()} />
           </Row>
         ) : (
           <Row gap={S.sm}>
-            <Button style={{ flex: 1 }} kind="primary" title="사진으로 식별" disabled={!photo?.base64} onPress={() => void runAi(true)} />
-            <Button style={{ flex: 1 }} title="입력값으로 사양 검색" disabled={!(f.brand || f.model || f.caliber)} onPress={() => void runAi(false)} />
+            <Button style={{ flex: 1 }} kind="primary" title="사진으로 찾기" disabled={!photo?.base64} onPress={() => void runAi(true)} />
+            <Button style={{ flex: 1 }} title="입력값으로 검색" disabled={!(f.brand || f.model || f.caliber)} onPress={() => void runAi(false)} />
           </Row>
         )}
         {ai?.msg ? <T k="small" color={ai.err ? t.bad : t.muted}>{ai.msg}</T> : null}
         {ai?.res ? (
           <View style={{ gap: 4, backgroundColor: t.accentSoft, borderRadius: R.md, padding: S.md }}>
-            <T style={{ fontWeight: '700' }}>{`빈 칸을 채웠습니다${ai.res.confidence != null ? ` · 확신도 ${Math.round(ai.res.confidence * 100)}%` : ''}`}</T>
+            <T style={{ fontWeight: '700' }}>{`빈 칸을 채웠습니다${ai.res.confidence != null ? ` (확신도 ${Math.round(ai.res.confidence * 100)}%)` : ''}`}</T>
             {ai.res.basis ? <T k="small">{`근거: ${ai.res.basis}`}</T> : null}
             {ai.res.caveat ? <T k="small">{`확인 필요: ${ai.res.caveat}`}</T> : null}
           </View>
@@ -175,7 +179,7 @@ export default function EditWatch() {
       </Card>
 
       {!original ? (
-        <Section title="내장 목록에서 바로 추가 (API 키 불필요)">
+        <Section title="내장 목록에서 고르기">
           <Row wrap gap={S.sm}>
             {CATALOG.map(e => <Chip key={e.key} label={`${e.brand} ${e.ref ?? e.model}`} selected={applied === e.key} onPress={() => applyCatalog(e)} />)}
           </Row>
@@ -184,9 +188,9 @@ export default function EditWatch() {
 
       {suggestion && applied !== suggestion.key ? (
         <Card style={{ gap: S.sm, backgroundColor: t.accentSoft }}>
-          <T style={{ fontWeight: '700' }}>{`내장 사양이 있습니다: ${suggestion.brand} ${suggestion.ref ?? suggestion.model} · Cal. ${suggestion.caliber}`}</T>
-          <T k="small">{`${suggestion.accLabel}${suggestion.bph ? ` · ${suggestion.bph.toLocaleString()} bph · 리프트각 ${suggestion.liftAngle ?? '—'}°` : ''} · ${suggestion.powerReserveLabel}`}</T>
-          <Button kind="primary" title="이 사양 적용 (출처 포함)" onPress={() => applyCatalog(suggestion)} />
+          <T style={{ fontWeight: '700' }}>{`내장 사양이 있습니다: ${suggestion.brand} ${suggestion.ref ?? suggestion.model}, 칼리버 ${suggestion.caliber}`}</T>
+          <T k="small">{[suggestion.accLabel, suggestion.bph ? `${suggestion.bph.toLocaleString()} bph, 리프트각 ${suggestion.liftAngle ?? '—'}°` : '', suggestion.powerReserveLabel].filter(Boolean).join('\n')}</T>
+          <Button kind="primary" title="이 사양 적용" onPress={() => applyCatalog(suggestion)} />
         </Card>
       ) : null}
 
@@ -208,7 +212,7 @@ export default function EditWatch() {
         </Row>
       </Section>
 
-      <Section title="무브먼트 사양" right={specSrc ? <Pill level={specSrc === 'verified' ? 'good' : 'none'}>{specSrc === 'ai' ? 'AI 검색' : specSrc === 'verified' ? '확인함' : '직접 입력'}</Pill> : null}>
+      <Section title="무브먼트 사양" right={specSrc ? <Pill level={specSrc === 'verified' ? 'good' : 'none'}>{specSrc === 'ai' ? 'AI 검색' : specSrc === 'verified' ? '출처 확인됨' : '직접 입력'}</Pill> : null}>
         <Row gap={S.md}>
           <Field label="사양 일오차 하한 s/d" value={f.accMin} onChangeText={set('accMin')} keyboardType="numbers-and-punctuation" />
           <Field label="상한 s/d" value={f.accMax} onChangeText={set('accMax')} keyboardType="numbers-and-punctuation" />
@@ -242,6 +246,8 @@ export default function EditWatch() {
         <Field label="메모" value={f.notes} onChangeText={set('notes')} multiline />
       </Section>
 
+      {formErr ? <T k="small" color={t.bad}>{formErr}</T> : null}
+      {armed && original ? <T k="small" color={t.bad}>이 시계의 측정 기록, 정밀 로그, 서비스 이력도 함께 지워집니다. 한 번 더 누르면 삭제합니다.</T> : null}
       <Row gap={S.sm}>
         <Button style={{ flex: 1 }} kind="primary" title="저장" onPress={() => void save()} />
         {original ? (

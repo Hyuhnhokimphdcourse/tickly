@@ -30,7 +30,7 @@ export async function startMic(h: MicHandlers): Promise<MicSession> {
     const sampleRate = await mic.start({ preferredSampleRate: 48000, bufferSize: 4096, useBottomMic: true });
     return {
       sampleRate,
-      info: () => `iOS · ${Math.round(sampleRate / 100) / 10} kHz · 내장 마이크`,
+      info: () => `${Math.round(sampleRate / 100) / 10} kHz, 아래쪽 마이크`,
       stop() {
         mic.stop();
         audioSub.remove();

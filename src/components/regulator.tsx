@@ -16,7 +16,7 @@ export function RegulatorScale({ rate, spec }: { rate: number | null; spec: { lo
   const M = need <= 55 ? 60 : need <= 110 ? 120 : need <= 290 ? 300 : 600;
   const SPAN = (52 * Math.PI) / 180; // half-angle of the arc
   // radius from the width, so the whole arc (and its end labels) fits
-  const R = Math.max(120, (w / 2 - 22) / Math.sin(SPAN));
+  const R = Math.max(110, (w / 2 - 30) / Math.sin(SPAN));
   const cx = w / 2, cy = 26 + R;
   const ang = (v: number) => (Math.max(-M, Math.min(M, v)) / M) * SPAN;
   const P = (v: number, r = R) => ({ x: cx + r * Math.sin(ang(v)), y: cy - r * Math.cos(ang(v)) });
@@ -32,7 +32,7 @@ export function RegulatorScale({ rate, spec }: { rate: number | null; spec: { lo
   const p = rate == null ? null : P(rate, R + 2);
   const out = rate != null && Math.abs(rate) > M;
   return (
-    <View onLayout={onLayout} accessibilityRole="image" accessibilityLabel={rate == null ? '일오차 눈금' : `일오차 ${rate.toFixed(1)}초`}>
+    <View onLayout={onLayout} style={{ alignSelf: 'stretch' }} accessibilityRole="image" accessibilityLabel={rate == null ? '일오차 눈금' : `일오차 ${rate.toFixed(1)}초`}>
       <Svg width={w} height={h}>
         <Path d={arc(-M, M)} stroke={t.line} strokeWidth={2} fill="none" />
         {spec ? <Path d={arc(spec.lo, spec.hi, R - 7)} stroke={t.good} strokeOpacity={0.35} strokeWidth={10} fill="none" strokeLinecap="butt" /> : null}
@@ -49,8 +49,8 @@ export function RegulatorScale({ rate, spec }: { rate: number | null; spec: { lo
             </SvgText>
           );
         })}
-        <SvgText x={4} y={h - 4} fill={t.faint} fontSize={11} textAnchor="start">느림</SvgText>
-        <SvgText x={w - 4} y={h - 4} fill={t.faint} fontSize={11} textAnchor="end">빠름</SvgText>
+        <SvgText x={8} y={h - 4} fill={t.faint} fontSize={11} textAnchor="start">느림</SvgText>
+        <SvgText x={w - 8} y={h - 4} fill={t.faint} fontSize={11} textAnchor="end">빠름</SvgText>
         {p ? (
           <G>
             <Line x1={P(rate!, R - 18).x} y1={P(rate!, R - 18).y} x2={P(rate!, R + 3).x} y2={P(rate!, R + 3).y} stroke={t.ruby} strokeWidth={2.4} strokeLinecap="round" />

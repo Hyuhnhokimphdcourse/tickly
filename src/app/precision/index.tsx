@@ -60,7 +60,7 @@ export default function PrecisionList() {
               <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
                 <T k="h3" numberOfLines={1}>{watchName(w!)}</T>
                 <T k="small">{`${fmtDate(c.startedAt)} 시작, ${c.entries.length}회 기록`}</T>
-                <T k="small">{`마지막 기록 ${fmtDate(lastT)}`}</T>
+                <T k="small">{c.entries.length ? `마지막 기록 ${fmtDate(lastT)}` : '아직 기록 없음'}</T>
               </View>
               <View style={{ alignItems: 'flex-end', gap: 4 }}>
                 <Text style={{ fontFamily: mono, fontSize: 18, color: t.ink }}>{f ? fmtRate(f.rate) : '—'}<Text style={{ fontSize: 11, color: t.muted }}> s/d</Text></Text>

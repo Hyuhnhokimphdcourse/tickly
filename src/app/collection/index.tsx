@@ -88,7 +88,7 @@ export default function CollectionScreen() {
                     <View style={{ aspectRatio: 1, width: '100%', borderRadius: 12, overflow: 'hidden' }}>
                       <WatchThumb uri={w.photo} fill />
                     </View>
-                    <T k="h3" numberOfLines={1}>{watchName(w)}</T>
+                    <T k="h3" numberOfLines={2}>{watchName(w)}</T>
                     <Row style={{ justifyContent: 'space-between' }}>
                       <Text style={{ fontFamily: mono, color: t.ink }}>{last ? `${fmtRate(last.rate)} s/d` : '—'}</Text>
                       <Pill level={dg.level}>{dg.verdict}</Pill>

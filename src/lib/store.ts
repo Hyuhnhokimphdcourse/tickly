@@ -13,7 +13,6 @@ const DEFAULT_SETTINGS: Settings = {
   defaultLiftAngle: 52,
   standardSeconds: 30,
   longSeconds: 60,
-  onboarded: false,
 };
 
 let data: AppData = { version: 1, watches: [], readings: [], cycles: [], wear: {}, settings: DEFAULT_SETTINGS };
@@ -153,7 +152,12 @@ export function addService(watchId: string, rec: Omit<ServiceRecord, 'id'>) {
 export function deleteService(watchId: string, id: string) {
   const w = data.watches.find(x => x.id === watchId);
   if (!w) return;
-  patchWatch(watchId, { services: (w.services ?? []).filter(s => s.id !== id) });
+  const gone = (w.services ?? []).find(s => s.id === id);
+  const services = (w.services ?? []).filter(s => s.id !== id);
+  // the last-overhaul date came from this record: fall back to the previous overhaul
+  const derived = gone?.kind === 'overhaul' && gone.date === w.lastService;
+  const lastService = derived ? services.filter(s => s.kind === 'overhaul').map(s => s.date).sort().pop() ?? '' : w.lastService;
+  patchWatch(watchId, { services, lastService });
 }
 
 // ---------- readings ----------

@@ -31,4 +31,14 @@ export function num(v: string | number | null | undefined): number | null {
   const n = Number(String(v).replace(',', '.'));
   return isFinite(n) ? n : null;
 }
+/** Human span for a number of days: 12일, 5개월, 2년 3개월. */
+export function fmtSpan(days: number): string {
+  const d = Math.max(0, Math.round(days));
+  if (d < 60) return `${d}일`;
+  const months = Math.round(d / 30.44);
+  if (months < 12) return `${months}개월`;
+  const y = Math.floor(months / 12), m = months % 12;
+  return m ? `${y}년 ${m}개월` : `${y}년`;
+}
+
 export const watchName = (w: { brand: string; model: string }) => [w.brand, w.model].filter(Boolean).join(' ') || '이름 없는 시계';

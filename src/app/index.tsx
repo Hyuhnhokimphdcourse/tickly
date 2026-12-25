@@ -49,6 +49,8 @@ export default function MeasureScreen() {
   const [bphChoice, setBphChoice] = useState<number | 'watch' | 'auto'>('watch');
   const [saved, setSaved] = useState(false);
   const [doneKeys, setDoneKeys] = useState<Position[]>([]);
+  // lift angle the analysis ran with; amplitude scales linearly with it (A = LA / 2·sin(π·τ/T))
+  const [measLA, setMeasLA] = useState<number | null>(null);
   const tg = useTimegrapher();
 
   const linked = params.watchId && data.watches.some(w => w.id === params.watchId) ? params.watchId : null;
@@ -65,15 +67,17 @@ export default function MeasureScreen() {
   const running = tg.phase === 'running';
   const done = tg.phase === 'done';
   const state: LockState = running ? r?.state ?? 'listening' : done ? (r?.state ?? 'idle') : 'idle';
+  const amp = r?.amplitude != null && measLA ? (r.amplitude * liftAngle) / measLA : null;
 
   const begin = () => {
     setSaved(false);
+    setMeasLA(liftAngle);
     void tg.start({ bph, liftAngle, seconds });
   };
   const save = () => {
     if (!watch || !r || r.rate == null || r.bph == null) return;
     addReading({
-      watchId: watch.id, position, rate: r.rate, beatError: r.beatError, amplitude: r.amplitude,
+      watchId: watch.id, position, rate: r.rate, beatError: r.beatError, amplitude: amp,
       bph: r.bph, liftAngle, quality: r.quality, beats: r.beats, seconds: Math.round(r.elapsed),
     });
     setSaved(true);
@@ -95,7 +99,9 @@ export default function MeasureScreen() {
   const sendRecording = async () => {
     const rec = tg.recording(15);
     if (!rec) { setFileMsg('보낼 녹음이 없습니다. 먼저 측정을 시작하세요.'); return; }
-    const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '');
+    const d = new Date();
+    const p2 = (n: number) => String(n).padStart(2, '0');
+    const stamp = `${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}`;
     const res = await shareWav(rec.wav, `tickly-${stamp}${watch ? `-${(watch.caliber || watch.model || 'watch').replace(/\W+/g, '')}` : ''}.wav`);
     setFileMsg(res === 'cancelled' ? null : res === 'shared' ? '녹음 파일을 공유했습니다.' : '녹음 파일을 저장했습니다.');
   };
@@ -105,9 +111,11 @@ export default function MeasureScreen() {
       const f = await pickAudio();
       if (!f) return;
       setSaved(false);
+      setMeasLA(liftAngle);
       tg.analyzePcm(f.pcm, f.sampleRate, { bph, liftAngle });
       setFileMsg(`${f.name}, ${(f.pcm.length / f.sampleRate).toFixed(0)}초 분석`);
     } catch {
+      tg.reset();
       setFileMsg('이 파일을 열지 못했습니다. m4a나 wav 녹음 파일을 고르세요.');
     }
   };
@@ -119,7 +127,7 @@ export default function MeasureScreen() {
       watch ? watchName(watch) : '기계식 시계',
       `일오차 ${fmtRate(r.rate)} 초/일`,
       `비트에러 ${fmtMs(r.beatError)} ms`,
-      `진폭 ${fmtDeg(r.amplitude)}°`,
+      `진폭 ${fmtDeg(amp)}°`,
       `${r.bph?.toLocaleString() ?? '—'} bph${pos ? `, ${pos}` : ''}`,
       'Tickly 타임그래퍼로 측정',
     ].join('\n');
@@ -128,7 +136,7 @@ export default function MeasureScreen() {
   };
 
   const progress = running ? Math.min(1, tg.lockElapsed / seconds) : done ? 1 : 0;
-  const vs = done && r?.rate != null ? verdicts(r.rate, r.amplitude, r.beatError, spec) : [];
+  const vs = done && r?.rate != null ? verdicts(r.rate, amp, r.beatError, spec) : [];
   const hint = running
     ? r?.state === 'locked'
       ? `측정 중 ${Math.floor(tg.lockElapsed)}/${seconds}초, ${r.beats}비트`
@@ -136,7 +144,7 @@ export default function MeasureScreen() {
       : state === 'weak' || state === 'lost' ? '소리가 약합니다. 시계를 눕히고 휴대폰 아래쪽을 유리에 붙이세요.'
       : '틱 소리를 찾는 중입니다.'
     : done
-      ? r?.rate != null ? `${r.beats}비트를 분석했습니다. 잔차 ${r.jitterMs?.toFixed(2) ?? '—'}ms` : '비트를 찾지 못했습니다. 아래 안내대로 다시 대 보세요.'
+      ? r?.rate != null ? `${r.beats}비트를 분석했습니다. 비트 간격 흔들림 ${r.jitterMs?.toFixed(2) ?? '—'}ms` : '비트를 찾지 못했습니다. 아래 안내대로 다시 대 보세요.'
       : `시계를 눕히고 휴대폰을 세워 아래쪽 마이크를 유리에 대세요. 소리를 잡은 뒤 ${seconds}초 잽니다.`;
 
   return (
@@ -147,10 +155,10 @@ export default function MeasureScreen() {
       {watches.length ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: S.sm }} style={{ marginHorizontal: -S.lg }}>
           <View style={{ width: S.lg - S.sm }} />
+          <Chip label="시계 없이" selected={watchId == null} onPress={() => setWatchId(null)} />
           {watches.map(w => (
             <Chip key={w.id} label={watchName(w)} selected={w.id === watchId} onPress={() => { setWatchId(w.id); setBphChoice('watch'); }} />
           ))}
-          <Chip label="시계 없이" selected={watchId == null} onPress={() => setWatchId(null)} />
           <View style={{ width: S.lg - S.sm }} />
         </ScrollView>
       ) : (
@@ -162,7 +170,7 @@ export default function MeasureScreen() {
 
       <Card style={{ gap: S.lg, paddingTop: S.lg, paddingBottom: S.xl }}>
         <Row style={{ justifyContent: 'space-between' }}>
-          <Pill level={STATE_LEVEL[state]}>{running || done ? STATE_LABEL[state] : '대기'}</Pill>
+          <Pill level={done ? (r?.rate != null ? 'good' : 'warn') : STATE_LEVEL[state]}>{done ? (r?.rate != null ? '완료' : '못 잡음') : running ? STATE_LABEL[state] : '대기'}</Pill>
           <Text style={{ fontFamily: F.num, color: t.muted, fontSize: 15 }}>
             {r?.bph ? `${r.bph.toLocaleString()} bph${r.bphAuto ? ' 자동' : ''}` : bph ? `${bph.toLocaleString()} bph` : 'bph 자동'}
           </Text>
@@ -170,7 +178,7 @@ export default function MeasureScreen() {
 
         <View style={{ alignItems: 'center' }}>
           <Row gap={6} style={{ alignItems: 'baseline' }}>
-            <T k="bignum" color={r?.rate == null ? t.line : t.ink}>{r?.rate == null ? '--.-' : fmtRate(r.rate)}</T>
+            <T k="bignum" numberOfLines={1} color={r?.rate == null ? t.line : t.ink}>{r?.rate == null ? '----' : fmtRate(r.rate)}</T>
             <T k="small" style={{ fontSize: 15 }}>초/일</T>
           </Row>
           <RegulatorScale rate={r?.rate ?? null} spec={spec} />
@@ -178,7 +186,7 @@ export default function MeasureScreen() {
 
         <Row gap={S.lg}>
           <Stat label="비트에러" value={fmtMs(r?.beatError)} unit="ms" />
-          <Stat label="진폭" value={fmtDeg(r?.amplitude)} unit="°" />
+          <Stat label="진폭" value={fmtDeg(amp)} unit="°" />
           <Stat label="신호" value={r ? `${Math.round(r.quality * 100)}` : '—'} unit="%" />
         </Row>
 
@@ -202,9 +210,14 @@ export default function MeasureScreen() {
         ) : done ? (
           <View style={{ gap: S.sm }}>
             <Row gap={S.sm}>
-              <Button style={{ flex: 1 }} kind="primary" icon={saved ? 'check' : undefined}
-                title={saved ? '저장했습니다' : watch ? '기록에 저장' : '시계를 골라야 저장됩니다'}
-                disabled={saved || !watch || r?.rate == null} onPress={save} />
+              {watch || saved ? (
+                <Button style={{ flex: 1 }} kind="primary" icon={saved ? 'check' : undefined}
+                  title={saved ? '저장했습니다' : '기록에 저장'} disabled={saved || r?.rate == null} onPress={save} />
+              ) : (
+                <View style={{ flex: 1, justifyContent: 'center' }}>
+                  <T k="small">{watches.length ? '저장하려면 위에서 시계를 고르세요.' : '저장하려면 시계를 등록하세요.'}</T>
+                </View>
+              )}
               <Button title="다시 재기" onPress={begin} />
             </Row>
             <Row gap={S.sm} wrap style={{ justifyContent: 'center' }}>
@@ -238,8 +251,8 @@ export default function MeasureScreen() {
           <Row style={{ justifyContent: 'space-between' }}>
             <T>길이</T>
             <Row gap={S.sm}>
-              <Chip label={`${data.settings.standardSeconds}초`} selected={mode === 'standard'} onPress={() => setMode('standard')} />
-              <Chip label={`${data.settings.longSeconds}초`} selected={mode === 'long'} onPress={() => setMode('long')} />
+              <Chip label={`기본 ${data.settings.standardSeconds}초`} selected={mode === 'standard'} onPress={() => setMode('standard')} />
+              <Chip label={`길게 ${data.settings.longSeconds}초`} selected={mode === 'long'} onPress={() => setMode('long')} />
             </Row>
           </Row>
           <View style={{ gap: S.sm }}>

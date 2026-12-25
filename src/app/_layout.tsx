@@ -34,7 +34,8 @@ export default function RootLayout() {
   const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
   const navTheme = { ...base, colors: { ...base.colors, background: t.bg, card: t.surface, primary: t.accent, text: t.ink, border: t.line } };
   if (!ready) return <View style={{ flex: 1, backgroundColor: t.bg }} />;
-  const firstRun = !data.settings.onboarded && data.watches.length === 0;
+  // new users see the introduction once; existing collections skip it unless replayed from settings
+  const firstRun = data.settings.onboarded === false || (data.settings.onboarded == null && data.watches.length === 0);
   return (
     <ThemeProvider value={navTheme}>
       <AppTabs />

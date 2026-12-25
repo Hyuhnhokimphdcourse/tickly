@@ -37,7 +37,7 @@ export function ServiceSection({ watch: w }: { watch: Watch }) {
 
   const save = () => {
     if (!valid) return;
-    addService(w.id, { date: form.date, kind: form.kind, shop: form.shop.trim(), cost: num(form.cost), notes: form.notes.trim() });
+    addService(w.id, { date: form.date, kind: form.kind, shop: form.shop.trim(), cost: num(form.cost.replace(/[^\d.]/g, '')), notes: form.notes.trim() });
     setOpen(false);
     setForm(f => ({ ...f, shop: '', cost: '', notes: '' }));
   };
@@ -50,7 +50,7 @@ export function ServiceSection({ watch: w }: { watch: Watch }) {
           <Row wrap gap={6}>{KINDS.map(k => <Chip key={k} label={SERVICE_LABEL[k]} selected={form.kind === k} onPress={() => setForm({ ...form, kind: k })} />)}</Row>
           <Row gap={S.md}>
             <Field label="날짜" value={form.date} onChangeText={v => setForm({ ...form, date: v })} placeholder="YYYY-MM-DD" />
-            <Field label="비용" value={form.cost} onChangeText={v => setForm({ ...form, cost: v })} keyboardType="number-pad" placeholder="선택" />
+            <Field label="비용" value={form.cost} onChangeText={v => setForm({ ...form, cost: v })} keyboardType="number-pad" placeholder="예: 180000" />
           </Row>
           <Field label="맡긴 곳" value={form.shop} onChangeText={v => setForm({ ...form, shop: v })} placeholder="공식 서비스센터, 수리점 이름" />
           <Field label="메모" value={form.notes} onChangeText={v => setForm({ ...form, notes: v })} placeholder="교체 부품, 측정값, 보증 기간" multiline />
@@ -61,7 +61,7 @@ export function ServiceSection({ watch: w }: { watch: Watch }) {
       {list.length ? (
         <Group>
           {list.map((s, i) => (
-            <ListRow key={s.id} first={i === 0}
+            <ListRow key={s.id} first={i === 0} subLines={8}
               title={`${SERVICE_LABEL[s.kind]}, ${s.date}`}
               sub={[s.shop, s.cost != null ? `${s.cost.toLocaleString()}원` : '', s.notes].filter(Boolean).join('\n') || undefined}
               right={armed === s.id

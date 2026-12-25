@@ -5,6 +5,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, Line, Path, Rect } from 'react-native-svg';
 
+import { Icon } from '@/components/icons';
 import { InstallCard } from '@/components/install-card';
 import { Button, Row, T } from '@/components/ui';
 import { patchSettings } from '@/lib/store';
@@ -72,8 +73,15 @@ export function Onboarding() {
         </Row>
 
         <View style={{ flex: 1, justifyContent: 'center', gap: S.lg, minHeight: 360 }}>
-          {i === 0 ? <Image source={icon} style={{ width: 120, height: 120, borderRadius: 27, alignSelf: 'center' }} /> : null}
-          {i === 1 ? <View style={{ alignSelf: 'center' }}><Placement /></View> : null}
+          <View style={{ height: 150, alignItems: 'center', justifyContent: 'center' }}>
+            {i === 0 ? <Image source={icon} style={{ width: 120, height: 120, borderRadius: 27 }} /> : null}
+            {i === 1 ? <Placement /> : null}
+            {i >= 2 ? (
+              <View style={{ width: 112, height: 112, borderRadius: 56, backgroundColor: t.surface, borderWidth: 1, borderColor: t.line, alignItems: 'center', justifyContent: 'center' }}>
+                <Icon name={i === 2 ? 'journal' : 'watch'} size={52} color={t.accent} strokeWidth={1.4} />
+              </View>
+            ) : null}
+          </View>
           {last ? (
             <>
               <T k="h1">시작하기</T>

@@ -744,8 +744,8 @@ function solve(A: number[][], y: number[]): number[] | null {
 export const STATE_LABEL: Record<LockState, string> = {
   idle: '대기',
   listening: '듣는 중',
-  searching: 'BPH 찾는 중',
-  locked: '고정됨',
+  searching: '진동수 찾는 중',
+  locked: '측정 중',
   weak: '신호 약함',
   noisy: '잡음 과다',
   lost: '신호 놓침',

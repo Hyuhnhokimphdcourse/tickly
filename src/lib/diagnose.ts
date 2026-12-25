@@ -45,7 +45,7 @@ function diagnoseQuartz(w: Watch, cyclesAll: Cycle[]): Diagnosis {
   const fit = open ? fitPrecision(open.entries) : null;
   const range = w.spec.accMin != null && w.spec.accMax != null ? [w.spec.accMin, w.spec.accMax] as const : null;
   if (!fit || fit.spanDays < 3) {
-    F.push({ level: 'none', title: '정밀 로그 3일 이상 필요', detail: '쿼츠는 오차가 하루 1초 미만이라, 정밀 로그를 1주 이상 기록해야 사양과 비교할 수 있습니다. 타임그래퍼(소리 측정)는 쿼츠에 쓰지 않습니다.' });
+    F.push({ level: 'none', title: '정밀 로그가 더 필요합니다', detail: '쿼츠는 오차가 하루 1초 미만이라, 정밀 로그를 1주 이상 기록해야 사양과 비교할 수 있습니다. 소리로 재는 타임그래퍼는 쿼츠에 쓰지 않습니다.' });
     return { level: 'none', verdict: '판단 보류', summary: '쿼츠 시계는 정밀 로그로 판단합니다.', findings: F };
   }
   const label = `${perMonth(fit.rate)} (${fit.spanDays.toFixed(1)}일)`;
@@ -153,9 +153,10 @@ export function diagnose(w: Watch, readingsAll: Reading[], cyclesAll: Cycle[], n
     }
     if (rs.length >= 2) {
       const spread = Math.max(...rs) - Math.min(...rs);
-      const lim = range[1] - range[0];
-      if (spread > lim) { signs++; F.push({ level: 'warn', title: `일간 변동 큼 (${spread.toFixed(1)} s/d)`, detail: `날마다 일오차가 크게 달라지는 것은 서비스 필요 증상입니다. 표시 기준(앱 규칙): 변동폭이 사양 폭 ${lim} s/d 초과.`, ref: REF_MAG }); }
-      else F.push({ level: 'good', title: `일간 변동 안정 (${spread.toFixed(1)} s/d)` });
+      // app rule: half the maker's tolerance width, at most 20 s/d
+      const lim = Math.min((range[1] - range[0]) / 2, 20);
+      if (spread > lim) { signs++; F.push({ level: 'warn', title: `일간 변동 큼 (${spread.toFixed(1)} s/d)`, detail: `날마다 일오차가 크게 달라지는 것은 서비스가 필요하다는 신호입니다. 표시 기준(앱 규칙): 구간 일오차의 최대·최소 차이가 ${lim.toFixed(0)} s/d(사양 폭의 절반, 최대 20) 초과.`, ref: REF_MAG }); }
+      else F.push({ level: 'good', title: `일간 변동 작음 (${spread.toFixed(1)} s/d)` });
     }
   }
 

@@ -75,7 +75,7 @@ export function LineChart({ xs, ys, height = 180, xLabel, yLabel, band, line = '
 }) {
   const t = useT();
   const [w, onLayout] = useWidth();
-  const L = 40, Rm = 10, Tm = 14, B = 26;
+  const L = 40, Rm = 10, Tm = 24, B = 26;
   const xmax0 = Math.max(xs.length ? Math.max(...xs) : 1, 0.5);
   const xmin0 = xs.length ? Math.min(...xs, 0) : 0;
   const yv = ys.slice();
@@ -105,7 +105,7 @@ export function LineChart({ xs, ys, height = 180, xLabel, yLabel, band, line = '
           <SvgText key={`xl${v}`} x={X(v)} y={height - 10} fill={t.muted} fontSize={10} fontFamily={mono} textAnchor="middle">{`${+v.toFixed(2)}`}</SvgText>
         ))}
         {xLabel ? <SvgText x={w - Rm} y={height - 0} fill={t.muted} fontSize={10} textAnchor="end">{xLabel}</SvgText> : null}
-        {yLabel ? <SvgText x={2} y={10} fill={t.muted} fontSize={10}>{yLabel}</SvgText> : null}
+        {yLabel ? <SvgText x={2} y={11} fill={t.muted} fontSize={11}>{yLabel}</SvgText> : null}
         {fit ? <Line x1={X(xmin0)} y1={Y(fit.a + fit.b * xmin0)} x2={X(x1)} y2={Y(fit.a + fit.b * x1)} stroke={t.accent} strokeWidth={2} /> : null}
         {line === 'path' && xs.length > 1 ? (
           <Polyline points={xs.map((x, i) => `${X(x)},${Y(ys[i])}`).join(' ')} stroke={t.accent} strokeWidth={2} fill="none" />

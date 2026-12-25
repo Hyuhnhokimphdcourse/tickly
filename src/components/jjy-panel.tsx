@@ -7,7 +7,7 @@ import { jjySupported, startJjy, type JjySession } from '@/audio/jjy';
 import { F, mono, S, useT } from '@/theme';
 
 const TAG = 'jjy';
-const SYM_LABEL: Record<string, string> = { M: '마커', '0': '0', '1': '1' };
+const SYM_LABEL: Record<string, string> = { M: '마커', '0': '비트 0', '1': '비트 1' };
 
 /** Radio-controlled watch sync: plays a JJY timecode whose 3rd harmonic sits on 40/60 kHz. */
 export function JjyPanel() {

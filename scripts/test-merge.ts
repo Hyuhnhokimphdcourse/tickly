@@ -37,5 +37,14 @@ check('wear day removed later on the other device stays removed', !m.wear['2026-
 const loc = base({ watches: [W('w1', 'A', 5)] }) as any;
 check('first sync (no remote file) keeps local', mergeData(loc, null) === loc);
 
+// 7. service history travels with the watch: the copy edited last keeps its records
+const svc = (id: string) => ({ id, date: '2026-12-26', kind: 'overhaul', shop: '', cost: null, notes: '' });
+m = mergeData(base({ watches: [{ ...W('w1', 'A', 5), services: [svc('s1')] }] }) as any, base({ watches: [{ ...W('w1', 'A', 9), services: [svc('s1'), svc('s2')] }] }) as any);
+check('newer watch copy brings its service records', (m.watches[0] as any).services.map((x: any) => x.id).join() === 's1,s2');
+
+// 8. restoring an old backup does not drop newer local readings (backup restore uses mergeData)
+m = mergeData(base({ watches: [W('w1', 'A', 9)], readings: [R('r1', 'w1', 10), R('r3', 'w1', 30)] }) as any, base({ watches: [W('w1', 'A', 5)], readings: [R('r1', 'w1', 10)] }) as any);
+check('old backup merged into newer data keeps everything', m.readings.length === 2 && m.watches[0].updatedAt === 9);
+
 console.log(fail ? `\n${fail} failing` : '\nall merge cases pass');
 process.exit(fail ? 1 : 0);

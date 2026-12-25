@@ -5,7 +5,7 @@ import { Platform, Pressable, Text, TextInput, View } from 'react-native';
 import Svg, { Circle, Line } from 'react-native-svg';
 
 import { LineChart } from '@/components/charts';
-import { Button, Card, Empty, Pill, Row, Screen, Section, Stat, T } from '@/components/ui';
+import { Button, Card, Empty, IconButton, Pill, Row, Screen, Section, Stat, T } from '@/components/ui';
 import { fitPrecision, offsetFor } from '@/lib/precision';
 import { deleteCycle, patchCycle, startCycle, useStore } from '@/lib/store';
 import { fmtDate, fmtDateTime, fmtRate, fmtSigned, pad, watchName } from '@/lib/util';
@@ -60,13 +60,13 @@ export default function CycleDetail() {
           {inSpec != null ? <Pill level={inSpec ? 'good' : 'warn'}>{inSpec ? '사양 이내' : '사양 밖'}</Pill> : null}
         </Row>
         <Row style={{ alignItems: 'baseline', gap: 6 }}>
-          <Text style={{ fontFamily: mono, fontSize: 52, lineHeight: 56, color: fit ? t.ink : t.line, letterSpacing: -0.5 }}>{!fit ? '--.-' : quartz ? fmtRate(fit.rate * 30.4) : fmtRate(fit.rate)}</Text>
+          <Text numberOfLines={1} style={{ fontFamily: mono, fontSize: 52, lineHeight: 56, color: fit ? t.ink : t.line, letterSpacing: -0.5 }}>{!fit ? '----' : quartz ? fmtRate(fit.rate * 30.4) : fmtRate(fit.rate)}</Text>
           <T k="small">{quartz ? `초/월, 찼을 때${fit ? ` (${fmtRate(fit.rate, 2)} s/d)` : ''}` : 's/d, 찼을 때'}</T>
         </Row>
         <Row gap={S.lg}>
           <Stat label="기록" value={String(entries.length)} unit="회" />
           <Stat label="기간" value={fit ? fit.spanDays.toFixed(1) : '0'} unit="일" />
-          <Stat label="표준오차" value={fit?.se != null ? `±${fit.se.toFixed(2)}` : '—'} unit="s/d" />
+          <Stat label="오차 범위" value={fit?.se != null ? `±${fit.se.toFixed(fit.se >= 10 ? 0 : 1)}` : '—'} unit="s/d" />
         </Row>
         <T k="small">{`${fmtDate(c.startedAt)} 시작${range ? (quartz ? `, 사양 ±${Math.round(range.hi * 30.4)} 초/월` : `, 사양 ${fmtRate(range.lo, 0)}/${fmtRate(range.hi, 0)} s/d`) : ''}`}</T>
         {quartz && (!fit || fit.spanDays < 7) ? <T k="small">쿼츠는 오차가 작아서 1주 이상 기록해야 사양과 비교할 수 있습니다.</T> : null}
@@ -78,12 +78,13 @@ export default function CycleDetail() {
 
       {mode === 'tap' ? (
         <Card style={{ gap: S.lg, alignItems: 'center' }}>
-          <T k="small" style={{ textAlign: 'center' }}>1) 시계 분침이 가리킬 시각을 맞추고{'\n'}2) 시계 초침이 12를 지나는 순간 아래 원을 누르세요.</T>
-          <Row gap={6} style={{ justifyContent: 'center' }}>
-            {[[-60, '−h'], [-1, '−']].map(([d, l]) => <Step key={l} label={String(l)} onPress={() => setTarget(x => x + Number(d))} />)}
-            <Text style={{ fontFamily: mono, fontSize: 30, color: t.ink, minWidth: 96, textAlign: 'center' }}>{fmtTarget(target)}</Text>
+          <T k="small" style={{ textAlign: 'center' }}>{'먼저 시계가 곧 가리킬 시각(분)을 맞추고,\n시계 초침이 12를 지나는 순간 아래 원을 누르세요.'}</T>
+          <Row gap={4} style={{ justifyContent: 'center', alignItems: 'baseline' }}>
+            <Text style={{ fontFamily: mono, fontSize: 40, color: t.ink, textAlign: 'center' }}>{fmtTarget(target)}</Text>
             <T k="num" color={t.muted}>:00</T>
-            {[[1, '+'], [60, '+h']].map(([d, l]) => <Step key={l} label={String(l)} onPress={() => setTarget(x => x + Number(d))} />)}
+          </Row>
+          <Row gap={6} wrap style={{ justifyContent: 'center' }}>
+            {([[-60, '−1시간'], [-1, '−1분'], [1, '+1분'], [60, '+1시간']] as const).map(([d, l]) => <Step key={l} label={l} onPress={() => setTarget(x => x + d)} />)}
           </Row>
           <TapDial onTap={record} />
           <Button kind="ghost" title="취소" onPress={() => setMode('view')} />
@@ -92,9 +93,9 @@ export default function CycleDetail() {
 
       {mode === 'result' && tap ? (
         <Card style={{ gap: S.md }}>
-          <T k="label">이번 기록 (시계 − 기준)</T>
+          <T k="label">이번 기록 (시계가 빠르면 +)</T>
           <Text style={{ fontFamily: mono, fontSize: 36, color: t.ink }}>{`${fmtSigned(tap.off)} s`}</Text>
-          <T k="small">{`탭 ${fmtDateTime(tap.t)}:${pad(new Date(tap.t).getSeconds())} · 시계 ${fmtTarget(target)}:00`}</T>
+          <T k="small">{`누른 시각 ${fmtDateTime(tap.t)}:${pad(new Date(tap.t).getSeconds())}, 시계 ${fmtTarget(target)}:00`}</T>
           <Row gap={S.sm}>
             <Button style={{ flex: 1 }} kind="primary" title="저장" onPress={saveEntry} />
             <Button title="다시" onPress={() => setMode('tap')} />
@@ -124,13 +125,11 @@ export default function CycleDetail() {
                     <T k="num">{`${fmtSigned(e.off)} s${prev && dd > 0.2 ? `   구간 ${fmtRate((e.off - prev.off) / dd)} s/d` : ''}`}</T>
                     <T k="small">{fmtDateTime(e.t)}</T>
                   </View>
-                  <Pressable onPress={() => {
-                    if (armed !== key) { setArmed(key); return; }
-                    patchCycle(c.id, { entries: c.entries.filter(x => x.t !== e.t) });
-                    setArmed(null);
-                  }} style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, backgroundColor: armed === key ? t.bad : 'transparent' }}>
-                    <Text style={{ color: armed === key ? '#fff' : t.faint, fontWeight: '700' }}>{armed === key ? '삭제' : '×'}</Text>
-                  </Pressable>
+                  {armed === key ? (
+                    <Button kind="danger" title="삭제" onPress={() => { patchCycle(c.id, { entries: c.entries.filter(x => x.t !== e.t) }); setArmed(null); }} />
+                  ) : (
+                    <IconButton icon="trash" label="기록 삭제" color={t.faint} onPress={() => setArmed(key)} />
+                  )}
                 </Row>
               );
             })}
@@ -173,8 +172,8 @@ export default function CycleDetail() {
 function Step({ label, onPress }: { label: string; onPress: () => void }) {
   const t = useT();
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 10, borderWidth: 1, borderColor: t.line, backgroundColor: t.surface, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
-      <Text style={{ color: t.ink, fontWeight: '700' }}>{label}</Text>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => ({ minWidth: 52, height: 38, paddingHorizontal: 8, borderRadius: 10, borderWidth: 1, borderColor: t.line, backgroundColor: t.surface, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
+      <Text style={{ color: t.ink, fontWeight: '600', fontSize: 14 }}>{label}</Text>
     </Pressable>
   );
 }

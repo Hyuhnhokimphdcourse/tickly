@@ -54,7 +54,7 @@ export function T({ k = 'body', style, children, color, numberOfLines, selectabl
   };
   const base = kinds[k];
   return (
-    <Text selectable={selectable} numberOfLines={numberOfLines} accessibilityRole={k === 'h1' || k === 'h2' ? 'header' : undefined}
+    <Text selectable={selectable} numberOfLines={numberOfLines} accessibilityRole={k === 'h1' || k === 'h2' ? 'header' : undefined} lineBreakStrategyIOS="hangul-word"
       style={[base, color ? { color } : null, style]}>
       {children}
     </Text>
@@ -78,8 +78,8 @@ export function Group({ children, style }: { children: ReactNode; style?: StyleP
   );
 }
 
-export function ListRow({ title, sub, right, left, onPress, first, chevron = !!onPress, danger }: {
-  title: ReactNode; sub?: ReactNode; right?: ReactNode; left?: ReactNode; onPress?: () => void; first?: boolean; chevron?: boolean; danger?: boolean;
+export function ListRow({ title, sub, right, left, onPress, first, chevron = !!onPress, danger, subLines = 2 }: {
+  title: ReactNode; sub?: ReactNode; right?: ReactNode; left?: ReactNode; onPress?: () => void; first?: boolean; chevron?: boolean; danger?: boolean; subLines?: number;
 }) {
   const t = useT();
   const body = (
@@ -87,7 +87,7 @@ export function ListRow({ title, sub, right, left, onPress, first, chevron = !!o
       {left}
       <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
         {typeof title === 'string' ? <T numberOfLines={2} color={danger ? t.bad : undefined}>{title}</T> : title}
-        {sub == null ? null : typeof sub === 'string' ? <T k="small" numberOfLines={2}>{sub}</T> : sub}
+        {sub == null ? null : typeof sub === 'string' ? <T k="small" numberOfLines={subLines}>{sub}</T> : sub}
       </View>
       {typeof right === 'string' ? <T k="num" color={t.muted} style={{ textAlign: 'right', flexShrink: 1 }}>{right}</T> : right}
       {chevron ? <Icon name="chevron" size={16} color={t.faint} /> : null}
@@ -196,7 +196,7 @@ export function Field({ label, style, ...p }: TextInputProps & { label: string; 
         placeholderTextColor={t.faint}
         accessibilityLabel={label}
         {...p}
-        style={{ backgroundColor: t.surface2, borderWidth: StyleSheet.hairlineWidth, borderColor: t.line, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 11, color: t.ink, fontSize: 15 }}
+        style={[{ backgroundColor: t.surface2, borderWidth: StyleSheet.hairlineWidth, borderColor: t.line, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 11, color: t.ink, fontSize: 15 }, p.multiline && { minHeight: 88, textAlignVertical: 'top' }]}
       />
     </View>
   );

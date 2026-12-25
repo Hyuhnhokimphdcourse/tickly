@@ -1,21 +1,15 @@
 import Constants from 'expo-constants';
-import { router } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Linking, Pressable, TextInput, View } from 'react-native';
 
-import { Heatmap } from '@/components/charts';
 import { Icon } from '@/components/icons';
-import { InstallCard } from '@/components/install-card';
 import { JjyPanel } from '@/components/jjy-panel';
-import { Button, Card, Chip, Field, Group, Header, ListRow, Row, Screen, Section, T, levelColors } from '@/components/ui';
+import { Button, Card, Chip, Field, Group, ListRow, Row, Screen, Section, T } from '@/components/ui';
 import { connectDrive, disconnectDrive, prepareDrive, syncNow, useSync } from '@/lib/cloud/sync';
 import { precisionCsv, readingsCsv, servicesCsv, stamp } from '@/lib/export';
 import { filePickSupported, pickTextFile, saveTextFile } from '@/lib/files';
-import { todos, weekly, type Todo } from '@/lib/insights';
 import { getApiKey, setApiKey } from '@/lib/keychain';
-import { useNow } from '@/hooks/use-now';
-import { exportJson, importJson, markBackedUp, patchSettings, startCycle, toggleWear, useStore } from '@/lib/store';
-import { dayKey, fmtRate, watchName } from '@/lib/util';
+import { exportJson, importJson, markBackedUp, patchSettings, useStore } from '@/lib/store';
 import { code, R, S, useT } from '@/theme';
 
 const REFS = [
@@ -30,12 +24,21 @@ const REFS = [
 const PRIVACY_URL = 'https://hyuhnhokimphdcourse.github.io/tickly/privacy.html';
 const ISSUES_URL = 'https://github.com/Hyuhnhokimphdcourse/tickly/issues';
 
+function LinkRowPlain({ title, url }: { title: string; url: string }) {
+  const t = useT();
+  return (
+    <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(url)}>
+      <Row gap={6}><Icon name="link" size={14} color={t.accent} /><T k="small" color={t.accent}>{title}</T></Row>
+    </Pressable>
+  );
+}
+
 function LinkRow({ title, url, first }: { title: string; url: string; first?: boolean }) {
   const t = useT();
   return <ListRow first={first} title={title} right={<Icon name="link" size={16} color={t.faint} />} chevron={false} onPress={() => void Linking.openURL(url)} />;
 }
 
-export default function ProfileScreen() {
+export default function SettingsScreen() {
   const t = useT();
   const { data } = useStore();
   const [key, setKey] = useState('');
@@ -45,29 +48,9 @@ export default function ProfileScreen() {
   const [fileMsg, setFileMsg] = useState('');
   const sync = useSync();
   const [armOff, setArmOff] = useState(false);
+  const [aiOpen, setAiOpen] = useState(false);
 
   useEffect(() => { void getApiKey().then(k => { if (k) setKey(k); }); prepareDrive(); }, []);
-
-  const watches = useMemo(() => data.watches.filter(w => !w.archived).sort((a, b) => a.order - b.order), [data.watches]);
-  const now = useNow();
-  const today = dayKey(now);
-  const counts = useMemo(() => Object.fromEntries(Object.entries(data.wear).map(([k, v]) => [k, v.length])), [data.wear]);
-  const todo = useMemo(() => todos(data, now, { syncOn: sync.enabled }), [data, now, sync.enabled]);
-  const week = useMemo(() => weekly(data, now), [data, now]);
-  const streak = useMemo(() => {
-    let n = 0;
-    for (const d = new Date(now); ; d.setDate(d.getDate() - 1)) { if (data.wear[dayKey(d.getTime())]?.length) n++; else break; }
-    return n;
-  }, [data.wear, now]);
-
-  const go = (td: Todo) => {
-    if (td.action === 'backup') { void save(`tickly-backup-${stamp()}.json`, exportJson(), 'application/json'); return; }
-    if (td.action === 'measure') router.navigate({ pathname: '/', params: { watchId: td.watchId } });
-    else if (td.action === 'log') {
-      const open = data.cycles.find(c => c.watchId === td.watchId && c.endedAt == null) ?? startCycle(td.watchId);
-      router.navigate(`/precision/${open.id}`);
-    } else router.navigate(`/collection/${td.watchId}`);
-  };
 
   const save = async (name: string, text: string, mime: string) => {
     const r = await saveTextFile(name, text, mime);
@@ -86,44 +69,6 @@ export default function ProfileScreen() {
 
   return (
     <Screen>
-      <Header title="기록" />
-      <InstallCard />
-
-      <Section title="할 일">
-        {todo.length ? (
-          <Group>
-            {todo.map((td, i) => (
-              <ListRow key={td.key} first={i === 0} title={td.title} sub={td.detail} onPress={() => go(td)}
-                left={<View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: td.level === 'none' ? t.accent : levelColors(td.level, t).fg }} />} />
-            ))}
-          </Group>
-        ) : (
-          <T k="small" style={{ paddingHorizontal: 4 }}>{watches.length ? '지금 챙길 일이 없습니다. 측정과 정밀 로그가 최신입니다.' : '시계를 등록하면 측정, 정밀 로그, 오버홀 시기를 여기서 알려 줍니다.'}</T>
-        )}
-      </Section>
-
-      <Section title="오늘 착용">
-        {watches.length ? (
-          <Row wrap gap={S.sm}>
-            {watches.map(w => <Chip key={w.id} label={watchName(w)} selected={(data.wear[today] ?? []).includes(w.id)} onPress={() => toggleWear(w.id)} />)}
-          </Row>
-        ) : <T k="small" style={{ paddingHorizontal: 4 }}>시계를 등록하면 착용 기록을 남길 수 있습니다.</T>}
-      </Section>
-
-      <Section title="착용 달력" right={<T k="small">{`${streak}일 연속`}</T>}>
-        <Card><Heatmap counts={counts} /></Card>
-      </Section>
-
-      <Section title="지난 7일">
-        <Group>
-          <ListRow first title="측정" right={`${week.count}회`} />
-          <ListRow title="평균 일오차" right={week.avg != null ? `${fmtRate(week.avg)} s/d` : '—'} />
-          <ListRow title="가장 많이 찬 시계" right={week.topWatch ? `${watchName(week.topWatch)}, ${week.topDays}일` : '—'} />
-          <ListRow title="가장 정확했던 측정" right={week.best && week.bestWatch ? `${watchName(week.bestWatch)} ${fmtRate(week.best.rate)}` : '—'} />
-          <ListRow title="정밀 로그 기록" right={`${week.logs}개 사이클`} />
-        </Group>
-      </Section>
-
       {sync.supported ? (
         <Section title="구글 드라이브 백업과 동기화">
           <Card style={{ gap: S.md }}>
@@ -192,44 +137,54 @@ export default function ProfileScreen() {
         <JjyPanel />
       </Section>
 
-      <Section title="설정">
+      <Section title="측정">
         <Card style={{ gap: S.lg }}>
-          <View style={{ gap: 6 }}>
-            <T style={{ fontWeight: '700' }}>Claude API 키</T>
-            <T k="small">사진으로 모델을 찾거나 사양을 웹에서 검색할 때만 씁니다. 키는 이 기기에만 저장되고, 요청은 기기에서 Anthropic으로 바로 갑니다. console.anthropic.com에서 발급합니다.</T>
-            <TextInput
-              value={key}
-              onChangeText={setKey}
-              placeholder="sk-ant-…"
-              placeholderTextColor={t.faint}
-              autoCapitalize="none"
-              autoCorrect={false}
-              secureTextEntry
-              accessibilityLabel="Claude API 키"
-              style={{ backgroundColor: t.surface2, borderRadius: R.sm, borderWidth: 1, borderColor: t.line, paddingHorizontal: 11, paddingVertical: 10, color: t.ink, fontFamily: code }}
-            />
-            <Row gap={S.sm}>
-              <Button style={{ flex: 1 }} kind="primary" title="키 저장" onPress={async () => {
-                await setApiKey(key.trim());
-                patchSettings({ apiKeySet: !!key.trim() });
-                setKeyMsg(key.trim() ? '키를 저장했습니다.' : '키를 지웠습니다.');
-              }} />
-              <Button title="지우기" onPress={async () => { setKey(''); await setApiKey(''); patchSettings({ apiKeySet: false }); setKeyMsg('키를 지웠습니다.'); }} />
-            </Row>
-            {keyMsg ? <T k="small">{keyMsg}</T> : null}
-          </View>
-          <Field label="AI 모델" value={data.settings.aiModel} onChangeText={v => patchSettings({ aiModel: v.trim() })} autoCapitalize="none" />
           <Field label="기본 리프트각 (°)" value={la} keyboardType="decimal-pad" onChangeText={v => { setLa(v); const n = Number(v); if (n >= 30 && n <= 70) patchSettings({ defaultLiftAngle: n }); }} />
+          <T k="small">시계 정보에 리프트각이 없을 때 진폭 계산에 씁니다. 대부분의 무브먼트는 49–54°입니다.</T>
           <View style={{ gap: 8 }}>
-            <T>측정 길이</T>
+            <T>기본 측정 길이</T>
             <Row gap={S.sm} wrap>
-              {[20, 30, 45].map(s => <Chip key={s} label={`기본 ${s}초`} selected={data.settings.standardSeconds === s} onPress={() => patchSettings({ standardSeconds: s })} />)}
-              {[60, 120].map(s => <Chip key={s} label={`길게 ${s}초`} selected={data.settings.longSeconds === s} onPress={() => patchSettings({ longSeconds: s })} />)}
+              {[20, 30, 45].map(s => <Chip key={s} label={`${s}초`} selected={data.settings.standardSeconds === s} onPress={() => patchSettings({ standardSeconds: s })} />)}
+            </Row>
+            <T>길게 잴 때</T>
+            <Row gap={S.sm} wrap>
+              {[60, 120].map(s => <Chip key={s} label={`${s}초`} selected={data.settings.longSeconds === s} onPress={() => patchSettings({ longSeconds: s })} />)}
             </Row>
           </View>
-          <Pressable accessibilityRole="button" onPress={() => patchSettings({ onboarded: false })}>
-            <T k="small" color={t.accent}>처음 안내 다시 보기</T>
-          </Pressable>
+        </Card>
+      </Section>
+
+      <Section title="AI로 시계 찾기 (선택)">
+        <Card style={{ gap: S.md }}>
+          <T k="small">시계 사진으로 모델을 찾고 사양을 웹에서 검색하는 기능입니다. 쓰려면 본인의 Anthropic(Claude) API 키가 필요하고, 사용량만큼 Anthropic에 요금이 청구됩니다. 키는 이 기기에만 저장되며, 요청은 기기에서 Anthropic으로 바로 갑니다.</T>
+          {aiOpen || data.settings.apiKeySet ? (
+            <View style={{ gap: S.md }}>
+              <TextInput
+                value={key}
+                onChangeText={setKey}
+                placeholder="API 키 붙여 넣기"
+                placeholderTextColor={t.faint}
+                autoCapitalize="none"
+                autoCorrect={false}
+                secureTextEntry
+                accessibilityLabel="Anthropic API 키"
+                style={{ backgroundColor: t.surface2, borderRadius: R.sm, borderWidth: 1, borderColor: t.line, paddingHorizontal: 11, paddingVertical: 10, color: t.ink, fontFamily: code }}
+              />
+              <Row gap={S.sm}>
+                <Button style={{ flex: 1 }} kind="primary" title="키 저장" onPress={async () => {
+                  await setApiKey(key.trim());
+                  patchSettings({ apiKeySet: !!key.trim() });
+                  setKeyMsg(key.trim() ? '키를 저장했습니다.' : '키를 지웠습니다.');
+                }} />
+                <Button title="지우기" onPress={async () => { setKey(''); await setApiKey(''); patchSettings({ apiKeySet: false }); setKeyMsg('키를 지웠습니다.'); }} />
+              </Row>
+              {keyMsg ? <T k="small">{keyMsg}</T> : null}
+              <Field label="모델 (바꿀 필요 없음)" value={data.settings.aiModel} onChangeText={v => patchSettings({ aiModel: v.trim() })} autoCapitalize="none" />
+              <LinkRowPlain title="키 발급 페이지 열기" url="https://console.anthropic.com/settings/keys" />
+            </View>
+          ) : (
+            <Button title="API 키 입력" onPress={() => setAiOpen(true)} />
+          )}
         </Card>
       </Section>
 
@@ -244,9 +199,10 @@ export default function ProfileScreen() {
 
       <Section title="앱 정보">
         <Group>
-          <ListRow first title="버전" right={Constants.expoConfig?.version ?? '1.0.0'} />
+          <ListRow first title="처음 안내 다시 보기" onPress={() => patchSettings({ onboarded: false })} />
+          <ListRow title="버전" right={Constants.expoConfig?.version ?? '1.0.0'} chevron={false} />
           <LinkRow title="개인정보 처리방침" url={PRIVACY_URL} />
-          <LinkRow title="문의와 버그 신고" url={ISSUES_URL} />
+          <LinkRow title="문의와 버그 신고 (GitHub)" url={ISSUES_URL} />
         </Group>
         <T k="small" style={{ paddingHorizontal: 4 }}>휴대폰 마이크로 재는 값은 참고용입니다. 정밀한 판정과 수리는 시계 기술자에게 맡기세요.</T>
       </Section>

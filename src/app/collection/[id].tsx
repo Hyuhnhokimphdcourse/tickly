@@ -15,7 +15,8 @@ import { MOVEMENT_LABEL, POSITIONS } from '@/lib/types';
 import { DAY_MS, dayKey, fmtDate, fmtDateTime, fmtDeg, fmtMs, fmtRate, watchName } from '@/lib/util';
 import { F, R, S, useT } from '@/theme';
 
-const SRC_LABEL = { ai: ['AI 검색', 'none'], verified: ['출처 검증됨', 'good'], user: ['직접 입력', 'none'], '': ['', 'none'] } as const;
+const SRC_LABEL = { ai: ['AI 검색', 'none'], verified: ['출처 확인됨', 'good'], user: ['직접 입력', 'none'], '': ['', 'none'] } as const;
+const LEVEL_WORD = { good: '양호', none: '보류', bad: '조치', warn: '주의' } as const;
 
 export default function WatchDetail() {
   const t = useT();
@@ -52,7 +53,7 @@ export default function WatchDetail() {
     ['구동', MOVEMENT_LABEL[w.movement]],
     ['진동수', w.bph ? `${w.bph.toLocaleString()} bph (${(w.bph / 7200).toFixed(1)} Hz)` : '자동 감지'],
     ['리프트각', w.liftAngle ? `${w.liftAngle}°` : `— (기본 ${data.settings.defaultLiftAngle}°)`],
-    ['사양 일오차', range],
+    [w.movement === 'quartz' ? '사양 오차' : '사양 일오차', range],
     ['파워리저브 사양/실측', w.movement === 'quartz' && w.spec.powerReserveH ? `완충 약 ${Math.round(w.spec.powerReserveH / 24)}일` : `${w.spec.powerReserveH ?? '—'} h / ${w.prMeasured ?? '—'} h`],
     ['보석', w.spec.jewels != null ? `${w.spec.jewels}` : '—'],
     ['권장 오버홀', w.spec.serviceYears != null ? `${w.spec.serviceYears}년` : '—'],
@@ -93,7 +94,7 @@ export default function WatchDetail() {
           <T k="label">찼을 때의 오차 (정밀 로그)</T>
           {openFit && openFit.spanDays >= 3 ? (
             <Row style={{ alignItems: 'baseline', gap: 6 }}>
-              <Text style={{ fontFamily: F.numSemi, fontSize: 52, lineHeight: 56, color: t.ink }}>{fmtRate(openFit.rate * 30.4)}</Text>
+              <Text numberOfLines={1} style={{ fontFamily: F.numSemi, fontSize: 52, lineHeight: 56, color: t.ink }}>{fmtRate(openFit.rate * 30.4)}</Text>
               <T k="small">{`초/월 (${openFit.spanDays.toFixed(1)}일 기록)`}</T>
             </Row>
           ) : (
@@ -106,7 +107,7 @@ export default function WatchDetail() {
         {last ? (
           <>
             <Row style={{ alignItems: 'baseline', gap: 6 }}>
-              <Text style={{ fontFamily: F.numSemi, fontSize: 52, lineHeight: 56, color: t.ink, letterSpacing: -0.5 }}>{fmtRate(last.rate)}</Text>
+              <Text numberOfLines={1} style={{ fontFamily: F.numSemi, fontSize: 52, lineHeight: 56, color: t.ink, letterSpacing: -0.5 }}>{fmtRate(last.rate)}</Text>
               <T k="small">s/d</T>
             </Row>
             <Row gap={S.lg}>
@@ -134,7 +135,7 @@ export default function WatchDetail() {
       <Section title="상태 진단">
         <View style={{ borderRadius: R.lg, borderWidth: 1, borderColor: lc.fg, backgroundColor: t.surface, padding: S.lg, gap: S.md }}>
           <Row gap={S.sm}>
-            <Pill level={dg.level}>{dg.level === 'good' ? '양호' : dg.level === 'none' ? '보류' : dg.level === 'bad' ? '조치' : '주의'}</Pill>
+            {dg.verdict.includes(LEVEL_WORD[dg.level]) ? null : <Pill level={dg.level}>{LEVEL_WORD[dg.level]}</Pill>}
             <T k="h2">{dg.verdict}</T>
           </Row>
           <T k="small">{dg.summary}</T>
@@ -153,7 +154,7 @@ export default function WatchDetail() {
         </View>
       </Section>
 
-      {readings.length >= 2 ? (
+      {readings.length >= 2 && readings[readings.length - 1].at - readings[0].at >= DAY_MS ? (
         <Section title="일오차 추이 (타임그래퍼)">
           <Card>
             <LineChart

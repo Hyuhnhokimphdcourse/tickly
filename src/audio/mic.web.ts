@@ -67,7 +67,7 @@ export async function startMic(h: MicHandlers): Promise<MicSession> {
   track?.addEventListener('ended', () => h.onInterrupted?.());
   return {
     sampleRate: ac.sampleRate,
-    info: () => `${ac.state} · ${Math.round(ac.sampleRate / 100) / 10} kHz${trackRate ? ` (mic ${Math.round(trackRate / 100) / 10})` : ''} · ${track?.label || 'mic'}`,
+    info: () => `${Math.round(ac.sampleRate / 100) / 10} kHz${ac.state === 'running' ? '' : ac.state === 'suspended' ? ', 멈춤' : ', 꺼짐'}`,
     stop() {
       ac.removeEventListener('statechange', onState);
       proc.disconnect();

@@ -3,7 +3,7 @@ import Svg, { Circle, Path, Rect } from 'react-native-svg';
 /** Line icons drawn for Tickly on a 24-unit grid (1.7 stroke, round ends). */
 export type IconName =
   | 'measure' | 'watch' | 'log' | 'journal' | 'plus' | 'close' | 'trash' | 'chevron' | 'back' | 'link'
-  | 'star' | 'starFill' | 'check' | 'share' | 'mic' | 'wrench' | 'radio' | 'cloud' | 'info' | 'archive' | 'pencil' | 'install';
+  | 'star' | 'starFill' | 'check' | 'share' | 'mic' | 'wrench' | 'radio' | 'cloud' | 'info' | 'archive' | 'pencil' | 'install' | 'gear';
 
 export function Icon({ name, size = 22, color, strokeWidth = 1.7 }: { name: IconName; size?: number; color: string; strokeWidth?: number }) {
   const p = { stroke: color, strokeWidth, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, fill: 'none' };
@@ -61,6 +61,7 @@ export function Icon({ name, size = 22, color, strokeWidth = 1.7 }: { name: Icon
           case 'info': return (<><Circle cx={12} cy={12} r={8.5} {...p} /><Path d="M12 11v5.5M12 7.6v.1" {...p} /></>);
           case 'archive': return <Path d="M4 5h16v4H4zM5.5 9v9.7A1.3 1.3 0 0 0 6.8 20h10.4a1.3 1.3 0 0 0 1.3-1.3V9M10 13h4" {...p} />;
           case 'pencil': return <Path d="M15.5 4.5l4 4L9 19H5v-4zM13 7l4 4" {...p} />;
+          case 'gear': return (<><Circle cx={12} cy={12} r={3} {...p} /><Path d="M12 2.8v2.4M12 18.8v2.4M21.2 12h-2.4M5.2 12H2.8M18.5 5.5l-1.7 1.7M7.2 16.8l-1.7 1.7M18.5 18.5l-1.7-1.7M7.2 7.2L5.5 5.5" {...p} /><Circle cx={12} cy={12} r={6.6} {...p} /></>);
         }
       })()}
     </Svg>
