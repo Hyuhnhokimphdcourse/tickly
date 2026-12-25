@@ -8,7 +8,7 @@ import { Icon } from '@/components/icons';
 import { InstallCard } from '@/components/install-card';
 import { JjyPanel } from '@/components/jjy-panel';
 import { Button, Card, Chip, Field, Group, Header, ListRow, Row, Screen, Section, T, levelColors } from '@/components/ui';
-import { connectDrive, disconnectDrive, syncNow, useSync } from '@/lib/cloud/sync';
+import { connectDrive, disconnectDrive, prepareDrive, syncNow, useSync } from '@/lib/cloud/sync';
 import { precisionCsv, readingsCsv, servicesCsv, stamp } from '@/lib/export';
 import { filePickSupported, pickTextFile, saveTextFile } from '@/lib/files';
 import { todos, weekly, type Todo } from '@/lib/insights';
@@ -46,7 +46,7 @@ export default function ProfileScreen() {
   const sync = useSync();
   const [armOff, setArmOff] = useState(false);
 
-  useEffect(() => { void getApiKey().then(k => { if (k) setKey(k); }); }, []);
+  useEffect(() => { void getApiKey().then(k => { if (k) setKey(k); }); prepareDrive(); }, []);
 
   const watches = useMemo(() => data.watches.filter(w => !w.archived).sort((a, b) => a.order - b.order), [data.watches]);
   const now = useNow();

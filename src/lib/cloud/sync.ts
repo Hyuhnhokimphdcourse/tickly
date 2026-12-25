@@ -51,7 +51,8 @@ export function initSync() {
   started = true;
   meta = readMeta();
   setState({ enabled: meta.enabled, lastSync: meta.lastSync ?? null, email: meta.email ?? null, status: meta.enabled ? (hasToken() ? 'ok' : 'needs-auth') : 'off' });
-  loadDrive(onToken);
+  // Google's script is fetched only for people who use sync (or open the screen that offers it)
+  if (meta.enabled) loadDrive(onToken);
   onLocalChange(() => {
     if (!meta.enabled) return;
     setState({ dirty: true });
@@ -78,6 +79,11 @@ function onToken(ok: boolean, err?: string) {
       setState({ email: meta.email ?? null });
     }
   });
+}
+
+/** Fetch Google's sign-in script ahead of a tap on "connect" (the popup must open inside the tap). */
+export function prepareDrive() {
+  if (driveSupported) loadDrive(onToken);
 }
 
 /** Tap handler: opens Google's sign-in/consent popup. */

@@ -181,9 +181,10 @@ export function useTimegrapher() {
         const done = r.elapsed - lockAtRef.current;
         setLockElapsed(done);
         if (done >= p.seconds && r.rate != null) {
-          haptic('done');
           teardown();
           setPhase('done');
+          // iOS mutes haptics while the microphone records; fire after the session is released
+          setTimeout(() => haptic('done'), 150);
         }
       }
     }, 400);
