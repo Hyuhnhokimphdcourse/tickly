@@ -34,12 +34,16 @@ jobs:
         run: npm run test:jjy
       - name: Typecheck
         run: npx tsc --noEmit
+      - name: Photo search tests
+        run: npm run test:vision
       - name: Lint
         run: npx expo lint
       - name: Export web
         run: npx expo export --platform web --output-dir dist
         env:
           EXPO_NO_TELEMETRY: 1
+      - name: Photo search models
+        run: node scripts/ocr-assets.mjs dist
       - name: Offline cache list, SPA fallback for deep links
         run: node scripts/pwa-postexport.mjs dist
       - uses: actions/upload-pages-artifact@v3

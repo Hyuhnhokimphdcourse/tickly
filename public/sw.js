@@ -61,6 +61,19 @@ self.addEventListener('fetch', event => {
     return;
   }
 
+  // photo-search models (~30 MB): own cache that survives app updates
+  if (url.pathname.startsWith(BASE + 'ocr/')) {
+    event.respondWith((async () => {
+      const cache = await caches.open('ocr-tickly-1');
+      const hit = await cache.match(req);
+      if (hit) return hit;
+      const res = await fetch(req);
+      if (res.ok) cache.put(req, res.clone()).catch(() => undefined);
+      return res;
+    })());
+    return;
+  }
+
   // hashed bundles, fonts, icons: cache first, then network (and keep a copy)
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);

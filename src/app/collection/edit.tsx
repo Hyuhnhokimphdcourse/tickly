@@ -5,15 +5,18 @@ import { useMemo, useRef, useState } from 'react';
 import { Linking, Platform, Pressable, View } from 'react-native';
 
 import { Icon } from '@/components/icons';
+import { PhotoMatchCard } from '@/components/photo-match';
 import { Button, Card, Chip, Field, Pill, Row, Screen, Section, T } from '@/components/ui';
 import { STANDARD_BPH } from '@/dsp/timegrapher';
 import { AiError, identifyWatch, type AiWatch } from '@/lib/ai';
-import { CATALOG, findCatalog, type CatalogEntry } from '@/lib/catalog';
+import { CATALOG, findCatalog, searchCatalog, type CatalogEntry } from '@/lib/catalog';
 import { getApiKey } from '@/lib/keychain';
 import { persistPhoto } from '@/lib/photo';
 import { deleteWatch, saveWatch, useStore } from '@/lib/store';
 import { emptyWatch, MOVEMENT_LABEL, type Movement, type Source, type SpecSource, type Watch } from '@/lib/types';
 import { num } from '@/lib/util';
+import { learn } from '@/lib/vision/learn';
+import type { Scan } from '@/lib/vision/match';
 import { R, S, useT } from '@/theme';
 
 type Form = Record<
@@ -55,14 +58,18 @@ export default function EditWatch() {
   };
 
   const [applied, setApplied] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
+  const [scan, setScan] = useState<Scan | null>(null);
   const suggestion = findCatalog(f.model, f.ref, f.caliber);
-  const applyCatalog = (e: CatalogEntry) => {
+  // picking from the list or a photo replaces the identity fields; the typed-text hint only fills blanks
+  const applyCatalog = (e: CatalogEntry, replace = false) => {
     const r2 = (v: number | null) => (v == null ? '' : String(Math.round(v * 100) / 100));
     setF(prev => ({
       ...prev,
-      brand: prev.brand.trim() || e.brand, model: prev.model.trim() || e.model, ref: prev.ref.trim() || (e.ref ?? ''), caliber: e.caliber,
+      brand: replace ? e.brand : prev.brand.trim() || e.brand, model: replace ? e.model : prev.model.trim() || e.model,
+      ref: replace ? e.ref ?? '' : prev.ref.trim() || (e.ref ?? ''), caliber: e.caliber,
       bph: r2(e.bph), liftAngle: r2(e.liftAngle), accMin: r2(e.accMin), accMax: r2(e.accMax), pr: r2(e.powerReserveH),
-      jewels: r2(e.jewels), svc: r2(e.serviceYears), notes: prev.notes.trim() || (e.note ?? ''),
+      jewels: r2(e.jewels), svc: r2(e.serviceYears), notes: prev.notes.trim() && !CATALOG.some(x => x.note === prev.notes) ? prev.notes : e.note ?? '',
     }));
     setMovement(e.movement);
     setSources(e.sources);
@@ -80,6 +87,7 @@ export default function EditWatch() {
     const res = camera ? await ImagePicker.launchCameraAsync(opts) : await ImagePicker.launchImageLibraryAsync(opts);
     if (res.canceled) return;
     const a = res.assets[0];
+    setScan(null);
     setPhoto({ uri: a.uri, base64: a.base64, type: a.mimeType ?? 'image/jpeg' });
     setAi(null);
   };
@@ -138,6 +146,16 @@ export default function EditWatch() {
       spec: { accMin: num(f.accMin), accMax: num(f.accMax), powerReserveH: num(f.pr), jewels: num(f.jewels), serviceYears: num(f.svc), src, sources },
     };
     const savedW = saveWatch(w);
+    if (scan) {
+      // remember this photo's dial on the device, with the specs the user settled on
+      await learn({
+        at: savedW.updatedAt ?? 0, words: scan.words, color: scan.color,
+        entry: {
+          key: `my:${savedW.id}`, match: [], brand: w.brand, model: w.model, ref: w.ref || undefined, caliber: w.caliber, movement: w.movement, bph: w.bph, liftAngle: w.liftAngle,
+          accMin: w.spec.accMin, accMax: w.spec.accMax, accLabel: '', powerReserveH: w.spec.powerReserveH, powerReserveLabel: '', jewels: w.spec.jewels, serviceYears: w.spec.serviceYears, sources: w.spec.sources,
+        },
+      });
+    }
     if (original) router.back();
     else router.replace(`/collection/${savedW.id}`);
   };
@@ -155,7 +173,7 @@ export default function EditWatch() {
           </View>
         </Row>
         {!data.settings.apiKeySet ? (
-          <T k="small">사진으로 모델을 찾거나 사양을 웹에서 검색하려면 기록 탭의 설정에서 Claude API 키를 넣으세요. 키 없이도 아래 내장 목록이나 직접 입력으로 등록할 수 있습니다.</T>
+          <T k="small">다이얼이 보이게 찍은 사진을 고르면 글자와 색을 읽어 모델 후보를 찾습니다. 인식은 이 기기 안에서 합니다.</T>
         ) : ai?.busy ? (
           <Row style={{ justifyContent: 'space-between' }}>
             <T k="small">웹에서 모델과 사양을 찾는 중입니다. 보통 20–60초 걸립니다.</T>
@@ -163,7 +181,7 @@ export default function EditWatch() {
           </Row>
         ) : (
           <Row gap={S.sm}>
-            <Button style={{ flex: 1 }} kind="primary" title="사진으로 찾기" disabled={!photo?.base64} onPress={() => void runAi(true)} />
+            <Button style={{ flex: 1 }} kind="primary" title="AI로 웹에서 찾기" disabled={!photo?.base64} onPress={() => void runAi(true)} />
             <Button style={{ flex: 1 }} title="입력값으로 검색" disabled={!(f.brand || f.model || f.caliber)} onPress={() => void runAi(false)} />
           </Row>
         )}
@@ -175,14 +193,19 @@ export default function EditWatch() {
             {ai.res.caveat ? <T k="small">{`확인 필요: ${ai.res.caveat}`}</T> : null}
           </View>
         ) : null}
-        {!photo?.base64 && photo ? <T k="small">사진 식별은 새로 찍거나 고른 사진에서만 됩니다.</T> : null}
+        {!photo?.base64 && photo ? <T k="small">사진으로 찾기는 새로 찍거나 고른 사진에서만 됩니다.</T> : null}
       </Card>
+
+      {photo && photo.uri !== base.photo ? <PhotoMatchCard key={photo.uri} uri={photo.uri} applied={applied} onPick={e => applyCatalog(e, true)}
+        onScan={s => { setScan(s); if (s.brand) setF(prev => (prev.brand.trim() ? prev : { ...prev, brand: s.brand! })); }} /> : null}
 
       {!original ? (
         <Section title="내장 목록에서 고르기">
+          <Field label={`브랜드, 모델, 레퍼런스로 찾기 (${CATALOG.length}개)`} value={query} onChangeText={setQuery} placeholder="예: Seiko SRPD, Kamasu, PRX" autoCapitalize="none" autoCorrect={false} />
           <Row wrap gap={S.sm}>
-            {CATALOG.map(e => <Chip key={e.key} label={`${e.brand} ${e.ref ?? e.model}`} selected={applied === e.key} onPress={() => applyCatalog(e)} />)}
+            {(query.trim() ? searchCatalog(query) : CATALOG.slice(0, 3)).map(e => <Chip key={e.key} label={`${e.brand} ${e.model} ${e.ref ?? ''}`.trim()} selected={applied === e.key} onPress={() => applyCatalog(e, true)} />)}
           </Row>
+          {query.trim() && !searchCatalog(query).length ? <T k="small">목록에 없는 시계입니다. 아래에 직접 입력하세요.</T> : null}
         </Section>
       ) : null}
 

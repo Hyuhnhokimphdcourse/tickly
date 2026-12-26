@@ -37,8 +37,13 @@
     "react-native-worklets": "0.13.0"
   },
   "devDependencies": {
+    "@gutenye/ocr-models": "1.4.2",
     "@types/react": "~19.3.0",
     "eslint": "^9.39.5",
+    "onnxruntime-node": "1.31.1",
+    "onnxruntime-web": "1.31.1",
+    "sharp": "0.35.6",
+    "tsx": "^4.23.16",
     "typescript": "~6.0.3"
   },
   "scripts": {
@@ -49,6 +54,7 @@
     "lint": "expo lint",
     "test:dsp": "node scripts/test-dsp.ts",
     "test:jjy": "node scripts/test-jjy.ts",
+    "test:vision": "tsx scripts/test-vision.ts",
     "test:merge": "node scripts/test-merge.ts"
   },
   "private": true

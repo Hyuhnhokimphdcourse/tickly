@@ -57,3 +57,10 @@ Acoustic timegrapher + watch collection app. UI language: Korean. Owner tests th
 - Features added for release: first-run onboarding (`src/components/onboarding.tsx`, `settings.onboarded`), service history per watch (`Watch.services`, `src/components/service-section.tsx`, next overhaul from `spec.serviceYears`), to-do list and 7-day report on the 기록 tab (`src/lib/insights.ts`, app-defined rules), backup file save/restore (restore merges via `mergeData`), CSV exports (`src/lib/export.ts`), root `ErrorBoundary`.
 - Native release docs: `docs/RELEASE.md`, `docs/store-listing.md`; privacy policy page `public/privacy.html` (served at /tickly/privacy.html).
 
+
+## Photo search (on-device)
+- `src/lib/catalog-data.ts`: caliber specs (one place, with sources) + product lines/references. Unconfirmed spec = null. Never guess.
+- `src/lib/vision/`: `ocr.ts` (PP-OCRv4 text reading, platform-free), `match.ts` (dial words + colour → top 3), `learn.ts` (photos the user confirmed, device only), `scan.web.ts` (onnxruntime-web) / `scan.ts` (native stub, not wired).
+- Models come from npm (`@gutenye/ocr-models`, `onnxruntime-web`); `scripts/ocr-assets.mjs dist` copies them after export. ~30 MB, lazy-loaded, excluded from the service worker precache, kept in cache `ocr-tickly-1` (bump the name when the models change).
+- For `expo start --web`, run `node scripts/ocr-assets.mjs` first (writes the git-ignored `public/ocr`).
+- `npm run test:vision` uses drawn dials, not real product photos.

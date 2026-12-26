@@ -21,7 +21,7 @@ const files = [];
   }
 })(dist);
 
-const precache = files.filter(f => !SKIP.has(f) && !f.endsWith('.map')).sort();
+const precache = files.filter(f => !SKIP.has(f) && !f.startsWith('ocr/') && !f.endsWith('.map')).sort();
 const hash = createHash('sha256');
 for (const f of precache) hash.update(f).update(readFileSync(join(dist, f)));
 // time prefix (base36, fixed width) so cache names sort by build order; hash so identical builds match

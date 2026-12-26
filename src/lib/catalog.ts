@@ -3,6 +3,7 @@
  * Accuracy is stored in s/d; quartz specs given per month are converted (÷ 30.4) and the
  * original wording is kept in `accLabel`.
  */
+import { CALIBERS, calEntry, MODELS, type DialColor } from './catalog-data';
 import type { Movement, Source } from './types';
 
 export interface CatalogEntry {
@@ -25,13 +26,19 @@ export interface CatalogEntry {
   serviceYears: number | null;
   note?: string;
   sources: Source[];
+  /** photo matching: product line, words on the dial, day window, dial colour */
+  line?: string;
+  dial?: string[];
+  day?: boolean;
+  color?: DialColor;
 }
 
 const MONTH = 30.4;
 
-export const CATALOG: CatalogEntry[] = [
+const OWN: CatalogEntry[] = [
   {
     key: 'citizen-ny0040',
+    line: 'ny0040', dial: ['AUTOMATIC', 'DIVERS200M'], day: true,
     match: ['ny0040', 'fugu', '8203'],
     brand: 'Citizen',
     model: 'Promaster Diver',
@@ -56,6 +63,7 @@ export const CATALOG: CatalogEntry[] = [
   },
   {
     key: 'citizen-bn0266',
+    line: 'bn0266', dial: ['ECODRIVE', 'DIVERS200M'],
     match: ['bn0266', 'e118', 'e1118'],
     brand: 'Citizen',
     model: 'Promaster Dive Eco-Drive',
@@ -79,7 +87,8 @@ export const CATALOG: CatalogEntry[] = [
   },
   {
     key: 'orient-bambino38-solar',
-    match: ['bambino', 'vs213', 'ra-wk', 'rawk', 'rn-wk', 'rnwk'],
+    line: 'bambinosolar', dial: ['SOLAR', 'WATERRESIST'],
+    match: ['bambino38solar', 'bambinosolar', 'vs213', 'ra-wk', 'rawk', 'rn-wk', 'rnwk'],
     brand: 'Orient',
     model: 'Bambino 38 Solar',
     caliber: 'VS213 (솔라 쿼츠)',
@@ -100,9 +109,28 @@ export const CATALOG: CatalogEntry[] = [
   },
 ];
 
-/** Best catalog match for what the user typed (model, reference or caliber). */
-export function findCatalog(...texts: string[]): CatalogEntry | null {
-  const hay = texts.join(' ').toLowerCase().replace(/\s+/g, '');
-  if (hay.length < 3) return null;
-  return CATALOG.find(e => e.match.some(m => hay.includes(m.replace(/\s+/g, '')))) ?? null;
+export const CATALOG: CatalogEntry[] = [...OWN, ...MODELS];
+
+const norm = (t: string) => t.toLowerCase().replace(/[^a-z0-9가-힣]/g, '');
+
+/** Best catalog match for what the user typed: the reference first, then the caliber alone. */
+export function findCatalog(model: string, ref: string, caliber: string): CatalogEntry | null {
+  const hay = norm(`${model} ${ref}`);
+  if (hay.length >= 3) {
+    const hit = CATALOG.find(e => e.match.some(m => hay.includes(norm(m))));
+    if (hit) return hit;
+  }
+  const cal = norm(caliber);
+  if (cal.length < 3) return null;
+  const own = OWN.find(e => e.match.some(m => cal === norm(m)));
+  if (own) return own;
+  const id = Object.keys(CALIBERS).find(k => !k.startsWith('CASIO') && (cal === norm(k) || cal === norm(CALIBERS[k].name)));
+  return id ? calEntry(id) : null;
+}
+
+/** Search the built-in list; every word must appear in brand, model, reference or caliber. */
+export function searchCatalog(q: string, limit = 12): CatalogEntry[] {
+  const words = q.split(/\s+/).map(norm).filter(Boolean);
+  if (!words.length) return [];
+  return CATALOG.filter(e => { const h = norm(`${e.brand} ${e.model} ${e.ref ?? ''} ${e.caliber}`); return words.every(w => h.includes(w)); }).slice(0, limit);
 }
